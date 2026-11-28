@@ -1,2 +1,78 @@
-# jurua-log-agendamento
-Sistema de agendamento de entregas 
+# JURUÁ LOG — Agendamento de Entregas
+
+Sistema web responsivo para clientes reservarem horários de entrega no armazém,
+com capacidade limitada por faixa horária.
+
+**Stack:** Next.js 16 (React + TypeScript + Tailwind) · Supabase (PostgreSQL + Auth) · Vercel
+
+## O que já funciona
+
+| Requisito | Status |
+|---|---|
+| RF-01 Login e perfis (cliente / administrador) | ✅ |
+| RF-03 Criar agendamento (com disponibilidade por horário) | ✅ |
+| RF-04 Cliente vê só os agendamentos da própria empresa | ✅ (garantido no banco via RLS) |
+| RF-06 / RN-04 Cancelamento até 16h do dia anterior | ✅ |
+| RF-07 Agenda do administrador com filtros + ocupação | ✅ |
+| RF-08 / RN-02 / RN-07 Capacidade com proteção contra concorrência | ✅ |
+| RF-11 / RN-08 Histórico automático e imutável | ✅ (banco) |
+| Admin: agendar em nome do cliente, cancelar fora do prazo com motivo, alterar situação | ✅ |
+| RF-05 Editar / reagendar | 🟡 regra pronta no banco (`editar_agendamento`), falta a tela |
+| RF-09 Ocorrências · RF-10 Dashboard | ⏳ aguardando definições com o cliente |
+
+## Onde estão as regras
+
+Toda regra crítica fica **no banco** — [supabase/migrations/0001_schema_inicial.sql](supabase/migrations/0001_schema_inicial.sql):
+
+- Clientes não escrevem direto nas tabelas; só via funções (`criar_agendamento`,
+  `editar_agendamento`, `cancelar_agendamento`, `atualizar_situacao`).
+- A vaga é garantida no momento da gravação com lock por data+horário — duas
+  pessoas disputando a última vaga nunca geram sobre-reserva.
+- Horários, capacidade, fuso, horário de corte e antecedência são **parâmetros**
+  (tabelas `horarios` e `parametros`), não constantes no código.
+
+Testes das regras (rodam num Postgres embutido, sem precisar do Supabase):
+
+```bash
+npm run test:db
+```
+
+## Como rodar
+
+### 1. Criar o projeto no Supabase (gratuito)
+
+1. Crie uma conta em [supabase.com](https://supabase.com) → **New project**
+   (região: *South America (São Paulo)*).
+2. **SQL Editor** → cole e rode o conteúdo de `supabase/migrations/0001_schema_inicial.sql`.
+3. **Authentication → Sign In / Providers** → desative **"Allow new users to sign up"**
+   (os acessos são criados pela operação, não por autocadastro).
+4. **Authentication → Users → Add user** → crie (marcando *Auto Confirm User*):
+   `admin@demo.com`, `cliente1@demo.com`, `cliente2@demo.com`.
+5. **SQL Editor** → rode `supabase/seed.sql` (cria 2 empresas e vincula os usuários).
+
+### 2. Rodar localmente
+
+```bash
+cp .env.example .env.local   # preencha com Project Settings > API Keys
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+### 3. Publicar na Vercel (gratuito)
+
+1. Suba o repositório no GitHub.
+2. Em [vercel.com](https://vercel.com) → **Add New Project** → importe o repositório.
+3. Em *Environment Variables*, adicione `NEXT_PUBLIC_SUPABASE_URL` e
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+4. Deploy. Cada `git push` na `main` publica uma nova versão.
+
+> No plano gratuito, o Supabase pausa projetos após ~7 dias sem acesso.
+> Para reativar: painel do Supabase → **Restore project**.
+
+## Pontos pendentes com o cliente (afetam parâmetros)
+
+- Fuso horário oficial (padrão atual: `America/Sao_Paulo`) → `parametros.fuso_horario`
+- Antecedência mínima/máxima para agendar → `parametros`
+- Corte de 16h vale para dia corrido ou dia útil anterior?
+- Capacidade global ou por cliente?
+- Campos obrigatórios da entrega
