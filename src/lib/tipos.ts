@@ -29,6 +29,8 @@ export type Agendamento = {
   placa: string | null;
   observacoes: string | null;
   chegada_em: string | null;
+  inicio_atendimento_em: string | null;
+  fim_atendimento_em: string | null;
   cancelado_em: string | null;
   motivo_cancelamento: string | null;
   criado_em: string;

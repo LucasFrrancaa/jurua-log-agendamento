@@ -3,13 +3,21 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Perfil } from "@/lib/tipos";
 
-/** Usuário logado + perfil (memoizado por requisição). */
+/**
+ * Usuário logado + perfil (memoizado por requisição).
+ *
+ * Usa getClaims() — o MESMO critério do proxy (src/proxy.ts). Ele valida a
+ * assinatura do token localmente (chaves assimétricas do projeto), sem ida ao
+ * Supabase. Se proxy e páginas usassem critérios diferentes (ex.: getUser()
+ * aqui), uma sessão revogada pelo "Sair" em outro navegador seria "logada"
+ * para o proxy e "deslogada" aqui → loop / ⇄ /login.
+ */
 export const obterSessao = cache(async () => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+  const user = { id: claims.sub, email: claims.email ?? null };
 
   const { data: perfil, error } = await supabase
     .from("perfis")
@@ -30,6 +38,22 @@ export const obterSessao = cache(async () => {
 
   return { user, perfil: perfil?.ativo ? perfil : null, motivo };
 });
+
+/** Parâmetros operacionais (fuso etc.), memoizados por requisição. */
+export const obterParametros = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("parametros")
+    .select("fuso_horario, antecedencia_maxima_dias")
+    .single<{ fuso_horario: string; antecedencia_maxima_dias: number }>();
+  return {
+    fuso: data?.fuso_horario ?? "America/Sao_Paulo",
+    antecedenciaMaximaDias: data?.antecedencia_maxima_dias ?? 60,
+  };
+});
+
+/** Página inicial de cada papel. */
+export const destinoPorPapel = (papel: string) => (papel === "admin" ? "/admin" : "/agendamentos");
 
 export async function exigirSessao() {
   const sessao = await obterSessao();

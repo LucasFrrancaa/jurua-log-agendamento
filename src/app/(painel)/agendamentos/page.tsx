@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { exigirSessao } from "@/lib/sessao";
+import { exigirSessao, obterParametros } from "@/lib/sessao";
 import { createClient } from "@/lib/supabase/server";
 import { formatarData, formatarHora, hojeNoFuso } from "@/lib/formatos";
 import { SituacaoBadge } from "@/components/SituacaoBadge";
@@ -9,12 +9,13 @@ import type { Agendamento } from "@/lib/tipos";
 type Linha = Agendamento & { prazo_cliente: string; dentro_do_prazo: boolean };
 
 export default async function MeusAgendamentos({ searchParams }: PageProps<"/agendamentos">) {
-  await exigirSessao();
-  const { criado, ver } = await searchParams;
-  const supabase = await createClient();
-
-  const { data: parametros } = await supabase.from("parametros").select("fuso_horario").single();
-  const fuso = parametros?.fuso_horario ?? "America/Sao_Paulo";
+  // Sessão e parâmetros em paralelo (cada ida ao Supabase custa ~0,5 s).
+  const [, { fuso }, { criado, ver }, supabase] = await Promise.all([
+    exigirSessao(),
+    obterParametros(),
+    searchParams,
+    createClient(),
+  ]);
   const hoje = hojeNoFuso(fuso);
   const historico = ver === "anteriores";
 

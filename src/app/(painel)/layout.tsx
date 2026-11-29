@@ -19,7 +19,7 @@ export default async function PainelLayout({ children }: { children: React.React
   return (
     <>
       <header className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/" className="font-semibold tracking-tight text-marca">JURUÁ LOG</Link>
           <nav className="flex gap-4 text-sm">
             {links.map((l) => (
@@ -39,7 +39,7 @@ export default async function PainelLayout({ children }: { children: React.React
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
     </>
   );
 }

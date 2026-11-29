@@ -33,3 +33,29 @@ export function somarDias(data: string, dias: number) {
   const d = new Date(Date.UTC(ano, mes - 1, dia + dias));
   return d.toISOString().slice(0, 10);
 }
+
+/** Domingo da semana que contém a data (semana de domingo a sábado). */
+export function inicioDaSemana(data: string) {
+  const [ano, mes, dia] = data.split("-").map(Number);
+  const diaDaSemana = new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay(); // 0 = domingo
+  return somarDias(data, -diaDaSemana);
+}
+
+/** "2026-11-29" -> { semana: "dom", dia: "29/11" } */
+export function partesDoDia(data: string) {
+  const [ano, mes, dia] = data.split("-").map(Number);
+  const semana = new Date(Date.UTC(ano, mes - 1, dia))
+    .toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" })
+    .replace(".", "");
+  return { semana, dia: `${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}` };
+}
+
+/** "2026-11-29","2026-12-05" -> "29 nov – 05 dez 2026" */
+export function rotuloSemana(inicio: string, fim: string) {
+  const fmt = (d: string) => {
+    const [ano, mes, dia] = d.split("-").map(Number);
+    const m = new Date(Date.UTC(ano, mes - 1, dia)).toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", "");
+    return `${String(dia).padStart(2, "0")} ${m}`;
+  };
+  return `${fmt(inicio)} – ${fmt(fim)} ${fim.slice(0, 4)}`;
+}
