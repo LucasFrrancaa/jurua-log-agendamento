@@ -22,7 +22,7 @@ export function BotaoCancelar({ id, pedirMotivo }: { id: string; pedirMotivo: bo
   }
 
   return (
-    <button type="button" onClick={cancelar} disabled={pendente} className="text-sm font-medium text-rose-700 hover:underline disabled:opacity-50">
+    <button type="button" onClick={cancelar} disabled={pendente} className="inline-flex h-8 items-center rounded-full border border-accent-orange/40 px-3.5 text-sm font-semibold text-erro transition-colors hover:bg-erro-bg disabled:opacity-50">
       {pendente ? "Cancelando…" : "Cancelar"}
     </button>
   );

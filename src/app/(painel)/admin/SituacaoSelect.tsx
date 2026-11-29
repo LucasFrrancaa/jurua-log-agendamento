@@ -15,7 +15,7 @@ export function SituacaoSelect({ id, situacao }: { id: string; situacao: Situaca
       aria-label="Situação"
       defaultValue={situacao}
       disabled={pendente}
-      className={`rounded-full border-0 py-0.5 pl-2 pr-7 text-xs font-medium ring-1 ring-inset ${SITUACOES[situacao].classe}`}
+      className={`rounded-full border-0 py-1 pl-3 pr-8 text-xs font-semibold ring-1 ring-inset ${SITUACOES[situacao].classe}`}
       onChange={(e) => {
         const nova = e.target.value as Situacao;
         const select = e.target;

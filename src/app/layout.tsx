@@ -1,20 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Figtree, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
 
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Figtree: geométrica gratuita, próxima da Euclid Circular A do guia de design.
+const texto = Figtree({ variable: "--font-texto", subsets: ["latin"] });
+const codigo = Source_Code_Pro({ variable: "--font-codigo", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "JURUÁ LOG · Agendamento de Entregas",
   description: "Reserve horários de entrega no armazém da JURUÁ LOG.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#001e2b" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${geist.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="pt-BR" className={`${texto.variable} ${codigo.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

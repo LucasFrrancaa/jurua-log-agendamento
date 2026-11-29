@@ -29,8 +29,8 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
     <form action={acao} className="space-y-5">
       <input type="hidden" name="data" value={data} />
 
-      <section className="cartao space-y-4 p-5">
-        <h2 className="font-medium">1. Data e horário</h2>
+      <section className="cartao space-y-5 p-6">
+        <h2 className="flex items-center gap-2 text-lg font-medium"><span className="flex size-6 items-center justify-center rounded-full bg-teal-deep text-xs font-semibold text-brand">1</span>Data e horário</h2>
         <div className="max-w-xs">
           <label htmlFor="data-sel" className="rotulo">Data da entrega</label>
           <input
@@ -42,7 +42,7 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
             max={maximo}
             onChange={(e) => trocarData(e.target.value)}
           />
-          <p className="mt-1 text-xs text-zinc-500">{formatarData(data)}</p>
+          <p className="mt-1 text-xs text-steel">{formatarData(data)}</p>
         </div>
 
         <fieldset>
@@ -54,10 +54,10 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
               return (
                 <label
                   key={h.hora}
-                  className={`flex cursor-pointer flex-col items-center rounded-lg border px-3 py-3 text-center transition
-                    ${!h.disponivel ? "cursor-not-allowed border-zinc-200 bg-zinc-50 text-zinc-400" : ""}
-                    ${h.disponivel && !selecionado ? "border-zinc-300 bg-white hover:border-marca" : ""}
-                    ${selecionado ? "border-marca bg-marca text-white" : ""}`}
+                  className={`flex cursor-pointer flex-col items-center rounded-xl border px-3 py-3 text-center transition
+                    ${!h.disponivel ? "cursor-not-allowed border-hairline bg-surface text-stone" : ""}
+                    ${h.disponivel && !selecionado ? "border-hairline-strong bg-canvas hover:border-brand-dark hover:bg-brand-feature" : ""}
+                    ${selecionado ? "border-brand-dark bg-brand-feature text-ink ring-1 ring-brand-dark" : ""}`}
                 >
                   <input
                     type="radio"
@@ -80,13 +80,13 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
             })}
           </div>
           {horarios.length > 0 && horarios.every((h) => !h.disponivel) && (
-            <p className="mt-2 text-sm text-amber-700">Nenhum horário disponível nesta data. Escolha outra data.</p>
+            <p className="mt-2 text-sm text-aviso">Nenhum horário disponível nesta data. Escolha outra data.</p>
           )}
         </fieldset>
       </section>
 
-      <section className="cartao space-y-4 p-5">
-        <h2 className="font-medium">2. Dados da entrega</h2>
+      <section className="cartao space-y-5 p-6">
+        <h2 className="flex items-center gap-2 text-lg font-medium"><span className="flex size-6 items-center justify-center rounded-full bg-teal-deep text-xs font-semibold text-brand">2</span>Dados da entrega</h2>
 
         {empresas && (
           <div>
@@ -116,7 +116,7 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
           </div>
           <div>
             <label htmlFor="placa" className="rotulo">Placa</label>
-            <input id="placa" name="placa" maxLength={8} className="campo uppercase" placeholder="ABC1D23" />
+            <input id="placa" name="placa" maxLength={8} className="campo font-mono uppercase" placeholder="ABC1D23" />
           </div>
         </div>
         <div>
@@ -126,11 +126,11 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
       </section>
 
       {estado.erro && (
-        <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-200">{estado.erro}</p>
+        <p role="alert" className="rounded-lg bg-erro-bg px-4 py-3 text-sm text-erro">{estado.erro}</p>
       )}
 
       <div className="flex justify-end">
-        <button type="submit" disabled={enviando || !hora} className="botao">
+        <button type="submit" disabled={enviando || !hora} className="botao h-11 px-7">
           {enviando ? "Agendando…" : "Confirmar agendamento"}
         </button>
       </div>

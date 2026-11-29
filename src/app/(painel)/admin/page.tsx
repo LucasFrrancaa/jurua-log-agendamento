@@ -40,21 +40,21 @@ export default async function AgendaAdmin({ searchParams }: PageProps<"/admin">)
   const link = (semana: string) => `/admin?semana=${semana}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Agenda da semana</p>
-          <h1 className="text-xl font-semibold">{rotuloSemana(inicio, fim)}</h1>
+          <p className="sobrelinha">Agenda da semana</p>
+          <h1 className="mt-1 text-2xl font-medium tracking-[-0.5px] sm:text-3xl">{rotuloSemana(inicio, fim)}</h1>
         </div>
-        <nav className="flex items-center gap-1" aria-label="Navegar entre semanas">
-          <Link href={link(somarDias(inicio, -7))} className="botao-secundario px-3" aria-label="Semana anterior">‹</Link>
+        <nav className="flex items-center gap-2" aria-label="Navegar entre semanas">
+          <Link href={link(somarDias(inicio, -7))} className="botao-secundario w-10 px-0" aria-label="Semana anterior">‹</Link>
           <Link href={link(hoje)} className="botao-secundario">Hoje</Link>
-          <Link href={link(somarDias(inicio, 7))} className="botao-secundario px-3" aria-label="Próxima semana">›</Link>
+          <Link href={link(somarDias(inicio, 7))} className="botao-secundario w-10 px-0" aria-label="Próxima semana">›</Link>
           <Link href="/agendamentos/novo" className="botao ml-2">+ Novo</Link>
         </nav>
       </div>
 
-      {error && <p className="text-sm text-rose-700">Erro ao carregar: {error.message}</p>}
+      {error && <p className="text-sm text-erro">Erro ao carregar: {error.message}</p>}
 
       <AgendaSemanal
         dias={dias}

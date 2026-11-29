@@ -22,12 +22,12 @@ type Props = {
 
 /** Cor do cartão por situação (tons pastel, como um quadro kanban). */
 const COR_CARTAO: Record<Situacao, string> = {
-  agendado: "bg-sky-100 hover:bg-sky-200/70 border-sky-200",
-  confirmado: "bg-indigo-100 hover:bg-indigo-200/70 border-indigo-200",
-  em_atendimento: "bg-amber-100 hover:bg-amber-200/70 border-amber-200",
-  concluido: "bg-emerald-100 hover:bg-emerald-200/70 border-emerald-200",
-  nao_realizado: "bg-rose-100 hover:bg-rose-200/70 border-rose-200",
-  cancelado: "bg-zinc-50 hover:bg-zinc-100 border-zinc-200 text-zinc-400",
+  agendado: "bg-[#eef0f8] hover:bg-[#e3e6f3] border-accent-blue/20 border-l-accent-blue",
+  confirmado: "bg-[#f3edfe] hover:bg-[#ebe1fd] border-accent-purple/20 border-l-accent-purple",
+  em_atendimento: "bg-aviso-bg hover:bg-[#fff1c7] border-aviso/20 border-l-[#e0a526]",
+  concluido: "bg-brand-feature hover:bg-brand-soft/70 border-brand-dark/15 border-l-brand-mid",
+  nao_realizado: "bg-erro-bg hover:bg-[#ffe4d8] border-accent-orange/25 border-l-accent-orange",
+  cancelado: "bg-canvas hover:bg-surface-soft border-hairline border-l-muted text-stone",
 };
 
 /** Mesma regra do banco (ocupa_vaga): cancelado e não realizado liberam a vaga. */
@@ -90,34 +90,34 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empres
   return (
     <>
       {/* Barra de filtros — filtram na hora, sem recarregar */}
-      <div className="cartao flex flex-wrap items-end gap-3 p-3">
+      <div className="cartao flex flex-wrap items-end gap-3 p-4">
         <div>
-          <label htmlFor="f-semana" className="rotulo text-xs">Ir para a data</label>
+          <label htmlFor="f-semana" className="rotulo text-xs text-steel">Ir para a data</label>
           <input
             key={dias[0]} // ao trocar de semana, reinicia o valor exibido
             id="f-semana"
             type="date"
             defaultValue={dias[0]}
             onChange={(e) => e.target.value && router.push(`/admin?semana=${e.target.value}`)}
-            className="campo py-1.5"
+            className="campo h-10"
           />
         </div>
         <div className="min-w-44 flex-1 sm:flex-none">
-          <label htmlFor="f-empresa" className="rotulo text-xs">Cliente</label>
-          <select id="f-empresa" value={empresa} onChange={(e) => setEmpresa(e.target.value)} className="campo py-1.5">
+          <label htmlFor="f-empresa" className="rotulo text-xs text-steel">Cliente</label>
+          <select id="f-empresa" value={empresa} onChange={(e) => setEmpresa(e.target.value)} className="campo h-10">
             <option value="">Todos</option>
             {empresas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
           </select>
         </div>
         <div className="min-w-40 flex-1 sm:flex-none">
-          <label htmlFor="f-situacao" className="rotulo text-xs">Situação</label>
-          <select id="f-situacao" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao | "")} className="campo py-1.5">
+          <label htmlFor="f-situacao" className="rotulo text-xs text-steel">Situação</label>
+          <select id="f-situacao" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao | "")} className="campo h-10">
             <option value="">Todas</option>
             {Object.entries(SITUACOES).map(([valor, s]) => <option key={valor} value={valor}>{s.rotulo}</option>)}
           </select>
         </div>
-        <label className="flex items-center gap-2 pb-2 text-sm text-zinc-600">
-          <input type="checkbox" checked={verCancelados} onChange={(e) => setVerCancelados(e.target.checked)} className="accent-marca" />
+        <label className="flex items-center gap-2 pb-2 text-sm text-slate">
+          <input type="checkbox" checked={verCancelados} onChange={(e) => setVerCancelados(e.target.checked)} className="accent-brand-dark" />
           Exibir cancelados
         </label>
         <div className="ml-auto hidden flex-wrap gap-1.5 pb-1.5 lg:flex">
@@ -138,14 +138,14 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empres
               role="tab"
               aria-selected={ativo}
               onClick={() => setDiaEscolhido(dia)}
-              className={`relative flex flex-col items-center rounded-lg py-1.5 text-xs transition ${
-                ativo ? "bg-marca text-white shadow-sm" : dia === hoje ? "bg-marca/10 text-marca" : "bg-white text-zinc-600 ring-1 ring-zinc-200"
+              className={`relative flex flex-col items-center rounded-xl py-1.5 text-xs transition ${
+                ativo ? "bg-ink text-on-dark shadow-sutil" : dia === hoje ? "bg-brand-feature text-brand-dark ring-1 ring-brand-dark/20" : "bg-canvas text-slate ring-1 ring-hairline"
               }`}
             >
               <span className="capitalize">{semana}</span>
               <span className="text-sm font-semibold">{dd.slice(0, 2)}</span>
               {total > 0 && (
-                <span className={`absolute -right-1 -top-1 min-w-4 rounded-full px-1 text-[10px] font-semibold leading-4 ${ativo ? "bg-white text-marca ring-1 ring-marca" : "bg-marca text-white"}`}>
+                <span className={`absolute -right-1 -top-1 min-w-4 rounded-full px-1 text-[10px] font-semibold leading-4 ${ativo ? "bg-brand text-on-brand" : "bg-ink text-on-dark"}`}>
                   {total}
                 </span>
               )}
@@ -165,14 +165,14 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empres
               <section
                 key={dia}
                 aria-label={formatarData(dia)}
-                className={`min-w-0 flex-col rounded-xl p-2 ${dia === diaAtivo ? "flex" : "hidden"} lg:flex ${ehHoje ? "bg-marca/5 ring-1 ring-marca/30" : "bg-zinc-100/70"}`}
+                className={`min-w-0 flex-col rounded-xl p-2 ${dia === diaAtivo ? "flex" : "hidden"} lg:flex ${ehHoje ? "bg-brand-feature/60 ring-1 ring-brand-dark/20" : "bg-surface-soft"}`}
               >
                 <header className="mb-2 flex items-center justify-between px-1 pt-1">
-                  <p className={`text-sm ${ehHoje ? "font-semibold text-marca" : passado ? "text-zinc-400" : "font-medium text-zinc-700"}`}>
+                  <p className={`text-sm ${ehHoje ? "font-semibold text-brand-dark" : passado ? "text-stone" : "font-medium text-charcoal"}`}>
                     <span className="capitalize">{semana}</span> {dd}
-                    {ehHoje && <span className="ml-1.5 rounded bg-marca px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">hoje</span>}
+                    {ehHoje && <span className="ml-1.5 rounded-full bg-teal-deep px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[1px] text-brand">hoje</span>}
                   </p>
-                  <span className="rounded-full bg-white px-2 text-xs font-medium text-zinc-500 ring-1 ring-zinc-200">{totalDoDia(dia)}</span>
+                  <span className="rounded-full bg-canvas px-2 text-xs font-medium text-steel ring-1 ring-hairline">{totalDoDia(dia)}</span>
                 </header>
 
                 <div className="space-y-3">
@@ -184,10 +184,10 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empres
                     return (
                       <div key={h.hora}>
                         <div className="mb-1 flex items-center justify-between px-1 text-xs">
-                          <span className="font-semibold text-zinc-600">{formatarHora(h.hora)}</span>
+                          <span className="font-semibold text-slate">{formatarHora(h.hora)}</span>
                           <span
                             title="Vagas ocupadas / capacidade"
-                            className={lotado ? "font-semibold text-rose-600" : ocupadas > 0 ? "text-marca" : "text-zinc-400"}
+                            className={lotado ? "font-semibold text-erro" : ocupadas > 0 ? "font-medium text-brand-dark" : "text-stone"}
                           >
                             {h.ativo ? `${ocupadas}/${h.capacidade}` : "inativo"}
                           </span>
@@ -199,20 +199,20 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empres
                               key={a.id}
                               type="button"
                               onClick={() => setSelecionadoId(a.id)}
-                              className={`w-full rounded-lg border px-2.5 py-2 text-left shadow-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-marca ${COR_CARTAO[a.situacao]}`}
+                              className={`w-full rounded-lg border border-l-[3px] px-2.5 py-2 text-left shadow-sutil transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-dark ${COR_CARTAO[a.situacao]}`}
                             >
                               <div className="flex items-start gap-2">
-                                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white/80 text-[10px] font-bold text-zinc-600 ring-1 ring-black/5">
+                                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white/80 text-[10px] font-bold text-slate ring-1 ring-black/5">
                                   {iniciais(a.empresa?.nome)}
                                 </span>
                                 <div className="min-w-0 flex-1">
-                                  <p className={`truncate text-[13px] font-medium leading-tight ${a.situacao === "cancelado" ? "line-through" : "text-zinc-800"}`}>
+                                  <p className={`truncate text-[13px] font-medium leading-tight ${a.situacao === "cancelado" ? "line-through" : "text-charcoal"}`}>
                                     {a.empresa?.nome}
                                   </p>
-                                  <p className="truncate text-xs text-zinc-600">{a.identificacao_carga}</p>
+                                  <p className="truncate text-xs text-slate">{a.identificacao_carga}</p>
                                 </div>
                               </div>
-                              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+                              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-steel">
                                 <span>#{a.codigo}</span>
                                 {a.placa && <span className="truncate font-mono">{a.placa}</span>}
                               </div>
@@ -223,12 +223,12 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empres
                             h.ativo && !lotado && !passado ? (
                               <Link
                                 href={`/agendamentos/novo?data=${dia}`}
-                                className="block rounded-lg border border-dashed border-zinc-300 px-2 py-2 text-center text-xs text-zinc-400 hover:border-marca hover:text-marca"
+                                className="block rounded-lg border border-dashed border-hairline-strong px-2 py-2 text-center text-xs text-stone hover:border-brand-dark hover:bg-brand-feature hover:text-brand-dark"
                               >
                                 + livre
                               </Link>
                             ) : (
-                              <div className="rounded-lg border border-dashed border-zinc-200 px-2 py-2 text-center text-xs text-zinc-300">—</div>
+                              <div className="rounded-lg border border-dashed border-hairline px-2 py-2 text-center text-xs text-muted">—</div>
                             )
                           )}
                         </div>
@@ -284,21 +284,21 @@ function DetalheAgendamento({ agendamento: a, fuso, aoFechar }: { agendamento: A
       ref={ref}
       onClose={aoFechar}
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()} // clique no fundo fecha
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-zinc-900/40"
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-hairline p-0 text-ink shadow-modal backdrop:bg-teal-deep/50"
     >
       <div className="space-y-5 p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Agendamento #{a.codigo}</p>
-            <h2 className="text-lg font-semibold">{a.empresa?.nome}</h2>
+            <p className="sobrelinha">Agendamento #{a.codigo}</p>
+            <h2 className="mt-1 text-xl font-medium tracking-[-0.3px]">{a.empresa?.nome}</h2>
           </div>
-          <button type="button" onClick={() => ref.current?.close()} aria-label="Fechar" className="rounded-lg px-2 py-1 text-xl leading-none text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700">
+          <button type="button" onClick={() => ref.current?.close()} aria-label="Fechar" className="rounded-full px-2.5 py-1 text-xl leading-none text-stone hover:bg-surface-soft hover:text-ink">
             ×
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-zinc-500">Situação:</span>
+          <span className="text-sm text-steel">Situação:</span>
           {a.situacao === "cancelado" ? (
             <SituacaoBadge situacao={a.situacao} />
           ) : (
@@ -309,35 +309,35 @@ function DetalheAgendamento({ agendamento: a, fuso, aoFechar }: { agendamento: A
         <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
           {campos.map(([rotulo, valor]) => (
             <div key={rotulo}>
-              <dt className="text-xs text-zinc-500">{rotulo}</dt>
-              <dd className="font-medium text-zinc-800">{valor}</dd>
+              <dt className="text-xs text-steel">{rotulo}</dt>
+              <dd className="font-medium text-charcoal">{valor}</dd>
             </div>
           ))}
           {a.observacoes && (
             <div className="sm:col-span-2">
-              <dt className="text-xs text-zinc-500">Observações</dt>
-              <dd className="whitespace-pre-wrap text-zinc-800">{a.observacoes}</dd>
+              <dt className="text-xs text-steel">Observações</dt>
+              <dd className="whitespace-pre-wrap text-charcoal">{a.observacoes}</dd>
             </div>
           )}
           {a.motivo_cancelamento && (
             <div className="sm:col-span-2">
-              <dt className="text-xs text-zinc-500">Motivo do cancelamento</dt>
-              <dd className="text-zinc-800">{a.motivo_cancelamento}</dd>
+              <dt className="text-xs text-steel">Motivo do cancelamento</dt>
+              <dd className="text-charcoal">{a.motivo_cancelamento}</dd>
             </div>
           )}
         </dl>
 
         {eventos.some(([, v]) => v) && (
-          <ol className="space-y-1 border-l-2 border-zinc-200 pl-3 text-sm">
+          <ol className="space-y-1 border-l-2 border-brand pl-3 text-sm">
             {eventos.filter(([, v]) => v).map(([rotulo, valor]) => (
               <li key={rotulo}>
-                <span className="text-zinc-500">{rotulo}:</span> <span className="font-medium">{valor}</span>
+                <span className="text-steel">{rotulo}:</span> <span className="font-medium">{valor}</span>
               </li>
             ))}
           </ol>
         )}
 
-        <div className="flex items-center justify-between border-t border-zinc-100 pt-4">
+        <div className="flex items-center justify-between border-t border-hairline-soft pt-4">
           {ativo ? <BotaoCancelar id={a.id} pedirMotivo /> : <span />}
           <button type="button" onClick={() => ref.current?.close()} className="botao-secundario">Fechar</button>
         </div>

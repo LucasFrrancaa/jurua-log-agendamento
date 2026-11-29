@@ -33,24 +33,25 @@ export default async function MeusAgendamentos({ searchParams }: PageProps<"/age
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Meus agendamentos</h1>
-          <div className="mt-2 flex gap-1 text-sm">
-            <Link href="/agendamentos" className={`rounded-md px-2.5 py-1 ${!historico ? "bg-zinc-200 font-medium" : "text-zinc-600 hover:bg-zinc-100"}`}>Próximos</Link>
-            <Link href="/agendamentos?ver=anteriores" className={`rounded-md px-2.5 py-1 ${historico ? "bg-zinc-200 font-medium" : "text-zinc-600 hover:bg-zinc-100"}`}>Anteriores</Link>
+          <p className="sobrelinha">Painel do cliente</p>
+          <h1 className="mt-1 text-2xl font-medium tracking-[-0.5px] sm:text-3xl">Meus agendamentos</h1>
+          <div className="mt-4 flex gap-2 text-sm">
+            <Link href="/agendamentos" className={`rounded-full border px-4 py-1.5 font-medium transition-colors ${!historico ? "border-ink bg-ink text-on-dark" : "border-hairline text-steel hover:border-hairline-strong"}`}>Próximos</Link>
+            <Link href="/agendamentos?ver=anteriores" className={`rounded-full border px-4 py-1.5 font-medium transition-colors ${historico ? "border-ink bg-ink text-on-dark" : "border-hairline text-steel hover:border-hairline-strong"}`}>Anteriores</Link>
           </div>
         </div>
         <Link href="/agendamentos/novo" className="botao">+ Novo agendamento</Link>
       </div>
 
       {criado && (
-        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
+        <p role="status" className="rounded-xl border border-brand/60 bg-brand-feature px-4 py-3 text-sm text-brand-dark">
           Agendamento <strong>#{criado}</strong> criado com sucesso.
         </p>
       )}
-      {error && <p className="text-sm text-rose-700">Não foi possível carregar os agendamentos: {error.message}</p>}
+      {error && <p className="text-sm text-erro">Não foi possível carregar os agendamentos: {error.message}</p>}
 
       {data && data.length === 0 && (
-        <div className="cartao px-6 py-12 text-center text-sm text-zinc-500">
+        <div className="cartao px-6 py-12 text-center text-sm text-steel">
           {historico ? "Nenhum agendamento anterior." : "Você não tem agendamentos futuros."}
         </div>
       )}
@@ -60,17 +61,17 @@ export default async function MeusAgendamentos({ searchParams }: PageProps<"/age
           const ativo = a.situacao === "agendado" || a.situacao === "confirmado";
           const dentroDoPrazo = a.dentro_do_prazo;
           return (
-            <li key={a.id} className="cartao flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+            <li key={a.id} className="cartao flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 transition-shadow hover:shadow-cartao">
               <div className="w-36">
-                <p className="font-semibold">{formatarData(a.data)}</p>
-                <p className="text-sm text-zinc-500">{formatarHora(a.hora)} · #{a.codigo}</p>
+                <p className="font-semibold text-ink">{formatarData(a.data)}</p>
+                <p className="text-sm text-steel">{formatarHora(a.hora)} · #{a.codigo}</p>
               </div>
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-medium">{a.identificacao_carga}</p>
-                <p className="truncate text-zinc-500">{[a.tipo_veiculo, a.placa].filter(Boolean).join(" · ") || "—"}</p>
+                <p className="truncate text-steel">{[a.tipo_veiculo, a.placa].filter(Boolean).join(" · ") || "—"}</p>
               </div>
               <SituacaoBadge situacao={a.situacao} />
-              <div className="w-44 text-right text-xs text-zinc-500">
+              <div className="w-44 text-right text-xs text-steel">
                 {ativo && dentroDoPrazo && (
                   <>
                     <BotaoCancelar id={a.id} pedirMotivo={false} />

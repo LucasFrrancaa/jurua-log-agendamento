@@ -1,30 +1,103 @@
 @import "tailwindcss";
 
+/*
+ * Sistema visual — baseado em mongodb-design.md.
+ * Verde vivo para ações principais, petróleo profundo para faixas escuras
+ * (cabeçalho, login), superfícies brancas e textos em tons de azul-petróleo.
+ * Para trocar a identidade, mude só os valores abaixo.
+ */
 @theme inline {
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --color-marca: #0f4c81;
-  --color-marca-escura: #0b3a63;
+  --font-sans: var(--font-texto), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-codigo), "SF Mono", Menlo, Consolas, monospace;
+
+  /* Marca */
+  --color-brand: #00ed64;          /* botões principais (nunca para texto) */
+  --color-brand-deep: #00b545;     /* hover do botão */
+  --color-brand-pressed: #008c34;  /* botão pressionado */
+  --color-brand-dark: #00684a;     /* links, foco, destaques em texto */
+  --color-brand-mid: #00a35c;
+  --color-brand-soft: #c3f0d2;     /* selos de sucesso */
+  --color-brand-feature: #e3fcef;  /* fundo de destaque (menta claro) */
+  --color-on-brand: #001e2b;       /* texto sobre o verde */
+
+  /* Petróleo (faixas escuras) */
+  --color-teal-deep: #001e2b;
+  --color-teal: #003d4f;
+  --color-teal-mid: #00684a;
+
+  /* Acentos de categoria (usados nas situações) */
+  --color-accent-purple: #7b3ff2;
+  --color-accent-orange: #fa6e39;
+  --color-accent-pink: #f06bb8;
+  --color-accent-blue: #3d4f9f;
+
+  /* Superfícies e linhas */
+  --color-canvas: #ffffff;
+  --color-surface: #f9fbfa;
+  --color-surface-soft: #f4f7f6;
+  --color-hairline: #e1e5e8;
+  --color-hairline-soft: #eceff1;
+  --color-hairline-strong: #c1ccd6;
+  --color-hairline-dark: #1c2d38;
+
+  /* Texto */
+  --color-ink: #001e2b;
+  --color-charcoal: #1c2d38;
+  --color-slate: #3d4f5b;
+  --color-steel: #5c6c7a;
+  --color-stone: #7c8c9a;
+  --color-muted: #a8b3bc;
+  --color-on-dark: #ffffff;
+  --color-on-dark-muted: #a8b3bc;
+
+  /* Semânticas */
+  --color-aviso-bg: #fff8e0;
+  --color-aviso: #946f3f;
+  --color-erro-bg: #fff1eb;
+  --color-erro: #b4400f;
+
+  /* Elevação */
+  --shadow-sutil: 0 1px 2px 0 rgba(0, 30, 43, 0.04);
+  --shadow-cartao: 0 4px 12px 0 rgba(0, 30, 43, 0.08);
+  --shadow-modal: 0 16px 48px -8px rgba(0, 30, 43, 0.16);
 }
 
 body {
-  background: #f5f6f8;
-  color: #18181b;
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 
 @layer components {
+  /* Campos: 44px, borda forte, foco com 2px verde-escuro */
   .campo {
-    @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-marca focus:ring-2 focus:ring-marca/20 disabled:bg-zinc-100;
+    @apply h-11 w-full rounded-lg border border-hairline-strong bg-canvas px-4 text-base text-ink outline-none transition-colors placeholder:text-muted focus:border-brand-dark focus:ring-1 focus:ring-brand-dark disabled:bg-surface-soft disabled:text-muted sm:text-sm;
+  }
+  textarea.campo {
+    @apply h-auto py-3;
   }
   .rotulo {
-    @apply mb-1 block text-sm font-medium text-zinc-700;
+    @apply mb-1.5 block text-sm font-medium text-charcoal;
   }
+  /* Eyebrow: rótulo pequeno em caixa alta acima dos títulos */
+  .sobrelinha {
+    @apply text-[11px] font-semibold uppercase tracking-[1px] text-steel;
+  }
+  /* Botão principal: pílula verde com texto petróleo */
   .botao {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-marca-escura disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand px-5.5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-deep active:bg-brand-pressed disabled:cursor-not-allowed disabled:bg-hairline disabled:text-muted;
   }
+  /* Botão secundário: pílula com contorno */
   .botao-secundario {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-full border border-hairline-strong bg-transparent px-5.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-surface-soft disabled:opacity-60;
+  }
+  /* Botão secundário sobre fundo escuro */
+  .botao-escuro {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-full border border-hairline-dark bg-transparent px-4 text-sm font-semibold text-on-dark transition-colors hover:border-on-dark-muted hover:bg-white/5;
+  }
+  .link {
+    @apply font-medium text-brand-dark hover:underline;
   }
   .cartao {
-    @apply rounded-xl border border-zinc-200 bg-white;
+    @apply rounded-xl border border-hairline bg-canvas;
   }
 }

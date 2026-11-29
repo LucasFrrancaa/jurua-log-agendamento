@@ -1,12 +1,13 @@
 import type { Situacao } from "@/lib/tipos";
 
+/** Rótulo e cores (selo) de cada situação — paleta de acentos do guia de design. */
 export const SITUACOES: Record<Situacao, { rotulo: string; classe: string }> = {
-  agendado: { rotulo: "Agendado", classe: "bg-sky-50 text-sky-800 ring-sky-200" },
-  confirmado: { rotulo: "Confirmado", classe: "bg-indigo-50 text-indigo-800 ring-indigo-200" },
-  em_atendimento: { rotulo: "Em atendimento", classe: "bg-amber-50 text-amber-800 ring-amber-200" },
-  concluido: { rotulo: "Concluído", classe: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-  nao_realizado: { rotulo: "Não realizado", classe: "bg-rose-50 text-rose-800 ring-rose-200" },
-  cancelado: { rotulo: "Cancelado", classe: "bg-zinc-100 text-zinc-600 ring-zinc-200" },
+  agendado: { rotulo: "Agendado", classe: "bg-accent-blue/10 text-accent-blue ring-accent-blue/25" },
+  confirmado: { rotulo: "Confirmado", classe: "bg-accent-purple/10 text-accent-purple ring-accent-purple/25" },
+  em_atendimento: { rotulo: "Em atendimento", classe: "bg-aviso-bg text-aviso ring-aviso/30" },
+  concluido: { rotulo: "Concluído", classe: "bg-brand-soft text-brand-dark ring-brand-dark/20" },
+  nao_realizado: { rotulo: "Não realizado", classe: "bg-erro-bg text-erro ring-accent-orange/30" },
+  cancelado: { rotulo: "Cancelado", classe: "bg-surface-soft text-stone ring-hairline" },
 };
 
 /** "2026-12-03" -> "qui, 03/12/2026" */

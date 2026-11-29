@@ -656,10 +656,25 @@ grant  execute on function registrar_ocorrencia(...) to authenticated;
 
 ### 10.7 Mudar o visual
 
-- Cores da marca: `src/app/globals.css` (`--color-marca`, `--color-marca-escura`).
-- Classes reutilizáveis: `.campo`, `.rotulo`, `.botao`, `.botao-secundario` e
-  `.cartao`, também em `globals.css`.
-- Rótulos e cores das situações: `SITUACOES` em `src/lib/formatos.ts`.
+O visual segue o guia [`mongodb-design.md`](../mongodb-design.md): verde vivo
+(`brand`) nos botões principais, petróleo profundo (`teal-deep`) nas faixas
+escuras (cabeçalho e login), superfícies brancas, botões em pílula e cartões
+com cantos de 12px.
+
+- **Paleta (tokens):** `@theme` em `src/app/globals.css`. Trocar um valor ali
+  muda o app inteiro. Os principais são `brand`, `brand-dark` (links e foco),
+  `teal-deep`, `ink`, `slate`, `steel`, `hairline`, `surface`, `aviso` e `erro`.
+  Viram classes do Tailwind (`bg-brand`, `text-steel`, `border-hairline`…).
+  **Não use cores soltas do Tailwind** (`zinc-500`, `blue-600`…), use os tokens.
+- **Classes reutilizáveis** (em `globals.css`): `.botao` (pílula verde),
+  `.botao-secundario` (pílula com contorno), `.botao-escuro` (sobre fundo escuro),
+  `.campo` (44px), `.rotulo`, `.sobrelinha` (rótulo em caixa alta acima de títulos),
+  `.link` e `.cartao`.
+- **Fontes:** Figtree (substituta gratuita da Euclid Circular A) e Source Code Pro
+  para placas e códigos, em `src/app/layout.tsx`.
+- **Logo:** `src/components/Logo.tsx`.
+- **Situações:** rótulos e cores dos selos em `SITUACOES` (`src/lib/formatos.ts`).
+  As cores dos cartões da agenda ficam em `COR_CARTAO` (`admin/AgendaSemanal.tsx`).
 
 ---
 

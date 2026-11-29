@@ -25,9 +25,12 @@ export default async function NovoAgendamento({ searchParams }: PageProps<"/agen
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="text-xl font-semibold">Novo agendamento</h1>
+      <div>
+        <p className="sobrelinha">Reserva de horário</p>
+        <h1 className="mt-1 text-2xl font-medium tracking-[-0.5px] sm:text-3xl">Novo agendamento</h1>
+      </div>
       {!admin && !perfil.empresa_id ? (
-        <p className="cartao px-4 py-3 text-sm text-amber-800">
+        <p className="rounded-xl bg-aviso-bg px-4 py-3 text-sm text-aviso">
           Seu usuário ainda não está vinculado a uma empresa. Solicite a liberação à operação da JURUÁ LOG.
         </p>
       ) : (
