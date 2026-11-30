@@ -54,7 +54,10 @@ async function como(uid, sql, params = []) {
   }
 }
 
-const dia = (await db.query(`select (current_date + 5)::text d, (current_date + 1)::text amanha, (current_date - 1)::text ontem`)).rows[0];
+// "Hoje" no fuso da operação — o Postgres do teste roda em UTC e, entre 21h e
+// meia-noite de Brasília, current_date já seria o dia seguinte.
+const HOJE = `(now() at time zone 'America/Sao_Paulo')::date`;
+const dia = (await db.query(`select (${HOJE} + 5)::text d, (${HOJE} + 1)::text amanha, (${HOJE} - 1)::text ontem`)).rows[0];
 const criar = (uid, data, hora, extra = "") =>
   como(uid, `select * from criar_agendamento($1::date, $2::time, 'NF 123', 'Carreta', 'abc1d23', null ${extra})`, [data, hora]);
 
@@ -71,9 +74,9 @@ r = await criar(CLI_A, dia.d, "09:00");
 ok(r.erro?.includes("Horário inválido"), "horário fora da grade é bloqueado (RN-01)");
 r = await criar(CLI_A, dia.ontem, "10:00");
 ok(r.erro?.includes("não está mais disponível"), "data passada é bloqueada");
-r = await criar(CLI_A, (await db.query(`select (current_date + 61)::text d`)).rows[0].d, "10:00");
+r = await criar(CLI_A, (await db.query(`select (${HOJE} + 61)::text d`)).rows[0].d, "10:00");
 ok(r.erro?.includes("60 dias"), "além do horizonte máximo é bloqueado");
-r = await criar(CLI_A, (await db.query(`select (current_date + 6)::text d`)).rows[0].d, "10:00");
+r = await criar(CLI_A, (await db.query(`select (${HOJE} + 6)::text d`)).rows[0].d, "10:00");
 ok(!r.erro, "capacidade reinicia em outra data (RN-03)");
 r = await criar(SEM_EMPRESA, dia.d, "11:00");
 ok(r.erro?.includes("não está vinculado"), "usuário sem empresa não agenda");
@@ -120,7 +123,9 @@ ok(r.erro?.includes("prazo para cancelamento terminou"), "cliente não cancela a
 r = await como(CLI_A, `select * from editar_agendamento($1, $2::date, '15:00', 'mudou só a carga')`, [amanhaA, dia.amanha]);
 ok(!r.erro, "após o prazo, cliente ainda edita dados sem trocar horário");
 r = await como(ADMIN, `select * from cancelar_agendamento($1)`, [amanhaA]);
-ok(r.erro?.includes("exige motivo"), "admin fora do prazo precisa de motivo");
+ok(r.erro?.includes("Informe o motivo"), "admin precisa de motivo para cancelar");
+r = await como(ADMIN, `select * from cancelar_agendamento($1, '   ')`, [amanhaA]);
+ok(r.erro?.includes("Informe o motivo"), "motivo só com espaços não vale");
 r = await como(ADMIN, `select * from cancelar_agendamento($1, 'Cliente ligou')`, [amanhaA]);
 ok(!r.erro && r.rows[0].situacao === "cancelado", "admin cancela fora do prazo com motivo");
 await db.exec(`update parametros set hora_corte = '16:00'`);
@@ -148,6 +153,18 @@ ok(r.rows[0].n === 0, "cliente B não vê histórico do A");
 // --- Campo calculado de prazo ---
 r = await como(CLI_A, `select a.data::text, prazo_cliente(a) at time zone 'America/Sao_Paulo' as prazo, dentro_do_prazo(a) as dp from agendamentos a where id = $1`, [idA]);
 ok(!r.erro && String(r.rows[0]?.prazo).length > 0 && r.rows[0].dp === true, "campos calculados prazo_cliente / dentro_do_prazo");
+
+// --- Quem cancelou (0003) ---
+r = await como(CLI_A, `select id, cancelado_pela_operacao(a) as op, motivo_cancelamento from agendamentos a where situacao = 'cancelado'`);
+const peloAdmin = r.rows?.find((x) => x.id === amanhaA);
+const peloCliente = r.rows?.find((x) => x.id === idA);
+ok(!r.erro && peloAdmin?.op === true && peloAdmin.motivo_cancelamento === "Cliente ligou",
+  "cliente vê que a operação cancelou, com o motivo " + (r.erro ?? ""));
+ok(peloCliente?.op === false, "cancelamento feito pelo próprio cliente não aparece como da operação");
+r = await como(CLI_A, `select id from perfis where papel = 'admin'`);
+ok(r.rows?.length === 0, "cliente continua sem acesso ao perfil do admin");
+r = await como(ADMIN, `select * from cancelar_agendamento($1, 'Doca em manutenção')`, [(await criar(CLI_A, dia.d, "15:00")).rows?.[0]?.id]);
+ok(!r.erro && r.rows[0].motivo_cancelamento === "Doca em manutenção", "admin cancela dentro do prazo com motivo");
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\nTodos os testes passaram.");
 process.exit(falhas ? 1 : 0);

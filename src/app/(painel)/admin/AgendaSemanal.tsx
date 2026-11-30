@@ -338,7 +338,7 @@ function DetalheAgendamento({ agendamento: a, fuso, aoFechar }: { agendamento: A
         )}
 
         <div className="flex items-center justify-between border-t border-hairline-soft pt-4">
-          {ativo ? <BotaoCancelar id={a.id} pedirMotivo /> : <span />}
+          {ativo ? <BotaoCancelar id={a.id} codigo={a.codigo} pedirMotivo /> : <span />}
           <button type="button" onClick={() => ref.current?.close()} className="botao-secundario">Fechar</button>
         </div>
       </div>

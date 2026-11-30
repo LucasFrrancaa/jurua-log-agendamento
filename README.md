@@ -18,7 +18,8 @@ com capacidade limitada por faixa horária.
 | RF-07 Agenda semanal do administrador (quadro por dia × horário, filtros, ocupação, detalhes) | ✅ |
 | RF-08 / RN-02 / RN-07 Capacidade com proteção contra concorrência | ✅ |
 | RF-11 / RN-08 Histórico automático e imutável | ✅ (banco) |
-| Admin: agendar em nome do cliente, cancelar fora do prazo com motivo, alterar situação | ✅ |
+| Admin: agendar em nome do cliente, cancelar a qualquer momento (motivo obrigatório), alterar situação | ✅ |
+| Cliente vê quando a operação cancelou, com data e motivo | ✅ |
 | RF-05 Editar / reagendar | 🟡 regra pronta no banco (`editar_agendamento`), falta a tela |
 | RF-09 Ocorrências · RF-10 Dashboard | ⏳ aguardando definições com o cliente |
 
@@ -46,7 +47,7 @@ npm run test:db
 1. Crie uma conta em [supabase.com](https://supabase.com) → **New project**
    (região: *South America (São Paulo)*).
 2. **SQL Editor** → cole e rode, **em ordem**, cada arquivo de `supabase/migrations/`
-   (`0001_schema_inicial.sql`, depois `0002_permissoes.sql`, …).
+   (`0001_schema_inicial.sql`, `0002_permissoes.sql`, `0003_cancelamento_operacao.sql`, …).
 3. **Authentication → Sign In / Providers** → desative **"Allow new users to sign up"**
    (os acessos são criados pela operação, não por autocadastro).
 4. **Authentication → Users → Add user** → crie (marcando *Auto Confirm User*):

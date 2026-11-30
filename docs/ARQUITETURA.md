@@ -175,7 +175,8 @@ jurua-log-agendamento/
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 0001_schema_inicial.sql   ← tabelas, funções, regras, RLS
-│   │   └── 0002_permissoes.sql       ← GRANTs para o papel "authenticated"
+│   │   ├── 0002_permissoes.sql       ← GRANTs para o papel "authenticated"
+│   │   └── 0003_cancelamento_operacao.sql ← motivo obrigatório p/ admin + cancelado_pela_operacao
 │   ├── seed.sql                      ← dados de demonstração (empresas/usuários)
 │   └── tests/regras.test.mjs         ← testes das regras (npm run test:db)
 │
@@ -340,7 +341,7 @@ Todas em [supabase/migrations/0001_schema_inicial.sql](../supabase/migrations/00
 | `disponibilidade(data)` | todos | Para cada horário: capacidade, vagas ocupadas e se ainda está disponível. Retorna **só contagens**, sem expor agendamentos de outros clientes. |
 | `criar_agendamento(data, hora, carga, veículo, placa, obs, empresa_id)` | cliente / admin | O cliente agenda para a própria empresa (o parâmetro `empresa_id` é ignorado). O admin precisa informar a empresa. Valida horário, antecedência e vaga. |
 | `editar_agendamento(id, data, hora, carga, …)` | cliente / admin | Edita dados e/ou reagenda. O cliente só troca data/hora até o prazo; os outros dados podem ser editados a qualquer momento enquanto o agendamento estiver ativo. **Ainda não tem tela.** |
-| `cancelar_agendamento(id, motivo)` | cliente / admin | O cliente só cancela até o prazo. O admin cancela sempre, mas **fora do prazo o motivo é obrigatório**. |
+| `cancelar_agendamento(id, motivo)` | cliente / admin | O cliente só cancela até o prazo. O admin cancela a qualquer momento, mas **sempre com motivo**, que é exibido ao cliente (desde a 0003). |
 | `atualizar_situacao(id, situacao)` | admin | Muda a situação operacional e preenche `chegada_em`, `inicio_atendimento_em` e `fim_atendimento_em` automaticamente. |
 
 ### 7.2 Funções internas (não chamáveis pela API)
@@ -353,6 +354,7 @@ Todas em [supabase/migrations/0001_schema_inicial.sql](../supabase/migrations/00
 | `ocupa_vaga(situacao)` | Definição única de "agendamento ativo" |
 | `is_admin()` · `minha_empresa()` | Usadas nas políticas de RLS |
 | `prazo_cliente(a)` · `dentro_do_prazo(a)` | **Campos calculados.** A tela pede `select("*, prazo_cliente, dentro_do_prazo")` e recebe o prazo já calculado pelo banco. |
+| `cancelado_pela_operacao(a)` | **Campo calculado** (0003). Diz ao cliente se quem cancelou foi a operação. É `security definer` porque precisa ler o perfil do admin, que a RLS esconde do cliente, e devolve só verdadeiro/falso. |
 
 ### 7.3 Como funciona a proteção contra sobre-reserva (RN-07)
 

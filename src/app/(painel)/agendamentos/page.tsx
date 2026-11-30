@@ -6,7 +6,11 @@ import { SituacaoBadge } from "@/components/SituacaoBadge";
 import { BotaoCancelar } from "@/components/BotaoCancelar";
 import type { Agendamento } from "@/lib/tipos";
 
-type Linha = Agendamento & { prazo_cliente: string; dentro_do_prazo: boolean };
+type Linha = Agendamento & {
+  prazo_cliente: string;
+  dentro_do_prazo: boolean;
+  cancelado_pela_operacao: boolean; // campo calculado (migração 0003)
+};
 
 export default async function MeusAgendamentos({ searchParams }: PageProps<"/agendamentos">) {
   // Sessão e parâmetros em paralelo (cada ida ao Supabase custa ~0,5 s).
@@ -20,7 +24,7 @@ export default async function MeusAgendamentos({ searchParams }: PageProps<"/age
   const historico = ver === "anteriores";
 
   // A RLS garante que só voltam agendamentos da empresa do usuário (RF-04).
-  let consulta = supabase.from("agendamentos").select("*, prazo_cliente, dentro_do_prazo");
+  let consulta = supabase.from("agendamentos").select("*, prazo_cliente, dentro_do_prazo, cancelado_pela_operacao");
   consulta = historico
     ? consulta.lt("data", hoje).order("data", { ascending: false })
     : consulta.gte("data", hoje).order("data");
@@ -28,6 +32,13 @@ export default async function MeusAgendamentos({ searchParams }: PageProps<"/age
 
   const formatarPrazo = (iso: string) =>
     new Date(iso).toLocaleString("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  /** "2026-12-02T17:30:00Z" -> "02/12 às 14:30" */
+  const formatarQuando = (iso: string) => {
+    const d = new Date(iso);
+    const data = d.toLocaleDateString("pt-BR", { timeZone: fuso, day: "2-digit", month: "2-digit" });
+    const hora = d.toLocaleTimeString("pt-BR", { timeZone: fuso, hour: "2-digit", minute: "2-digit" });
+    return `${data} às ${hora}`;
+  };
 
   return (
     <div className="space-y-5">
@@ -74,12 +85,30 @@ export default async function MeusAgendamentos({ searchParams }: PageProps<"/age
               <div className="w-44 text-right text-xs text-steel">
                 {ativo && dentroDoPrazo && (
                   <>
-                    <BotaoCancelar id={a.id} pedirMotivo={false} />
-                    <p>até {formatarPrazo(a.prazo_cliente)}</p>
+                    <BotaoCancelar id={a.id} codigo={a.codigo} pedirMotivo={false} />
+                    <p className="mt-1">até {formatarPrazo(a.prazo_cliente)}</p>
                   </>
                 )}
                 {ativo && !dentroDoPrazo && <p>Prazo de cancelamento encerrado. Contate a operação.</p>}
               </div>
+
+              {/* Quem cancelou e por quê (RF-11 / migração 0003) */}
+              {a.situacao === "cancelado" && (
+                a.cancelado_pela_operacao ? (
+                  <div className="basis-full rounded-lg border-l-[3px] border-accent-orange bg-erro-bg px-3 py-2 text-sm">
+                    <p className="font-semibold text-erro">
+                      Cancelado pela operação JURUÁ LOG{a.cancelado_em && ` em ${formatarQuando(a.cancelado_em)}`}
+                    </p>
+                    {a.motivo_cancelamento && (
+                      <p className="mt-0.5 text-charcoal"><span className="text-steel">Motivo:</span> {a.motivo_cancelamento}</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="basis-full text-xs text-steel">
+                    Cancelado pela sua empresa{a.cancelado_em && ` em ${formatarQuando(a.cancelado_em)}`}.
+                  </p>
+                )
+              )}
             </li>
           );
         })}
