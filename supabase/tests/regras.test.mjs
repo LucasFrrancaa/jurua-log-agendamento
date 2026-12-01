@@ -14,7 +14,7 @@ await db.exec(`
   create role anon nologin;
   create role authenticated nologin;
   create schema auth;
-  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', last_sign_in_at timestamptz);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon;
@@ -165,6 +165,68 @@ r = await como(CLI_A, `select id from perfis where papel = 'admin'`);
 ok(r.rows?.length === 0, "cliente continua sem acesso ao perfil do admin");
 r = await como(ADMIN, `select * from cancelar_agendamento($1, 'Doca em manutenção')`, [(await criar(CLI_A, dia.d, "15:00")).rows?.[0]?.id]);
 ok(!r.erro && r.rows[0].motivo_cancelamento === "Doca em manutenção", "admin cancela dentro do prazo com motivo");
+
+// --- Cadastro de empresas e usuários (0004) ---
+r = await como(CLI_A, `select * from criar_empresa('Intrusa', null)`);
+ok(r.erro?.includes("Apenas administradores"), "cliente não cadastra empresa");
+r = await como(ADMIN, `select * from criar_empresa('  ', null)`);
+ok(r.erro?.includes("Informe o nome"), "empresa sem nome é recusada");
+r = await como(ADMIN, `select * from criar_empresa('Nova', '11.222.333/0001-82')`);
+ok(r.erro?.includes("CNPJ inválido"), "CNPJ com dígito verificador errado é recusado");
+r = await como(ADMIN, `select * from criar_empresa('Nova', '11111111111111')`);
+ok(r.erro?.includes("CNPJ inválido"), "CNPJ com dígitos repetidos é recusado");
+r = await como(ADMIN, `select * from criar_empresa(' Empresa Nova ', '11222333000181')`);
+ok(!r.erro && r.rows[0].cnpj === "11.222.333/0001-81" && r.rows[0].nome === "Empresa Nova", "admin cria empresa (CNPJ validado e formatado)");
+const novaEmp = r.rows?.[0]?.id;
+r = await como(ADMIN, `select * from criar_empresa('Duplicada', '11.222.333/0001-81')`);
+ok(r.erro?.includes("Já existe"), "CNPJ duplicado é recusado");
+r = await como(ADMIN, `select * from criar_empresa('Sem CNPJ')`);
+ok(!r.erro && r.rows[0].cnpj === null, "CNPJ é opcional");
+
+await db.exec(`update empresas set cnpj = '11.111.111/0001-11' where id = '10000000-0000-0000-0000-00000000000b'`); // CNPJ fictício (como no seed)
+r = await como(ADMIN, `select * from atualizar_empresa('10000000-0000-0000-0000-00000000000b', 'Empresa B2', '11.111.111/0001-11', true)`);
+ok(!r.erro && r.rows[0].nome === "Empresa B2", "editar empresa mantendo CNPJ antigo (fictício) é permitido");
+r = await como(CLI_A, `select * from atualizar_empresa($1, 'x', null, false)`, [novaEmp]);
+ok(r.erro?.includes("Apenas administradores"), "cliente não altera empresa");
+
+const NOVO = "00000000-0000-0000-0000-0000000000d1";
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${NOVO}', 'novo@x', '{"nome": "Fulano de Tal"}')`);
+r = await como(ADMIN, `select nome, papel, empresa_id from perfis where id = '${NOVO}'`);
+ok(r.rows[0]?.nome === "Fulano de Tal" && r.rows[0].papel === "cliente" && r.rows[0].empresa_id === null, "login novo gera perfil: nome dos metadados, cliente, sem empresa");
+r = await como(CLI_A, `select * from atualizar_usuario('${NOVO}', 'x', '${novaEmp}', true)`);
+ok(r.erro?.includes("Apenas administradores"), "cliente não altera usuários");
+r = await como(ADMIN, `select * from atualizar_usuario('${NOVO}', 'Fulano de Tal', '${novaEmp}', true)`);
+ok(!r.erro && r.rows[0].empresa_id === novaEmp, "admin vincula o usuário à empresa");
+const dia7 = (await db.query(`select (${HOJE} + 7)::text d`)).rows[0].d;
+r = await criar(NOVO, dia7, "10:00");
+ok(!r.erro, "usuário recém-vinculado consegue agendar");
+
+r = await como(ADMIN, `select * from atualizar_empresa($1, 'Empresa Nova', '11.222.333/0001-81', false)`, [novaEmp]);
+ok(!r.erro && r.rows[0].ativo === false, "admin desativa a empresa");
+r = await como(NOVO, `select count(*)::int n from agendamentos`);
+ok(r.rows[0].n === 0, "empresa desativada: usuário deixa de ver os agendamentos");
+r = await criar(NOVO, dia7, "11:00");
+ok(!!r.erro, "empresa desativada: usuário não agenda → " + r.erro);
+r = await como(ADMIN, `select * from atualizar_usuario('${NOVO}', 'Fulano', '${novaEmp}', true)`);
+ok(!r.erro, "editar usuário mantendo a empresa (mesmo inativa) é permitido");
+r = await como(ADMIN, `select * from atualizar_usuario('${CLI_A}', 'Cliente A', '${novaEmp}', true)`);
+ok(r.erro?.includes("inativa"), "não vincula usuário a empresa inativa");
+await como(ADMIN, `select * from atualizar_empresa($1, 'Empresa Nova', '11.222.333/0001-81', true)`, [novaEmp]);
+
+r = await como(ADMIN, `select * from atualizar_usuario('${NOVO}', 'Fulano', '${novaEmp}', false)`);
+ok(!r.erro && r.rows[0].ativo === false, "admin desativa o usuário");
+r = await como(NOVO, `select count(*)::int n from agendamentos`);
+ok(r.rows[0].n === 0, "usuário desativado não vê nada");
+r = await como(ADMIN, `select * from atualizar_usuario('${ADMIN}', 'Admin', null, false)`);
+ok(r.erro?.includes("próprio usuário"), "admin não desativa a si mesmo");
+
+r = await como(ADMIN, `select * from listar_usuarios()`);
+const linhaNovo = r.rows?.find((x) => x.id === NOVO);
+ok(!r.erro && r.rows.length === 5 && linhaNovo?.email === "novo@x" && linhaNovo.empresa_nome === "Empresa Nova", "admin lista usuários com e-mail e empresa");
+r = await como(CLI_A, `select * from listar_usuarios()`);
+ok(r.erro?.includes("Apenas administradores"), "cliente não lista usuários");
+r = await como(CLI_A, `select cnpj_normalizado('11222333000181')`);
+ok(!!r.erro, "função interna cnpj_normalizado não é chamável pela API");
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\nTodos os testes passaram.");
 process.exit(falhas ? 1 : 0);

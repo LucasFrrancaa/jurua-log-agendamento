@@ -176,7 +176,8 @@ jurua-log-agendamento/
 │   ├── migrations/
 │   │   ├── 0001_schema_inicial.sql   ← tabelas, funções, regras, RLS
 │   │   ├── 0002_permissoes.sql       ← GRANTs para o papel "authenticated"
-│   │   └── 0003_cancelamento_operacao.sql ← motivo obrigatório p/ admin + cancelado_pela_operacao
+│   │   ├── 0003_cancelamento_operacao.sql ← motivo obrigatório p/ admin + cancelado_pela_operacao
+│   │   └── 0004_cadastro_clientes.sql     ← funções de cadastro de empresas/usuários
 │   ├── seed.sql                      ← dados de demonstração (empresas/usuários)
 │   └── tests/regras.test.mjs         ← testes das regras (npm run test:db)
 │
@@ -185,12 +186,15 @@ jurua-log-agendamento/
 │   ├── lib/
 │   │   ├── supabase/server.ts        ← cria o cliente Supabase no servidor (com cookies)
 │   │   ├── supabase/config.ts        ← lê as variáveis de ambiente
+│   │   ├── supabase/admin.ts         ← cliente com a CHAVE SECRETA (server-only; só cria logins)
 │   │   ├── sessao.ts                 ← obterSessao / exigirSessao / exigirAdmin
 │   │   ├── tipos.ts                  ← tipos TypeScript (Agendamento, Perfil, …)
 │   │   └── formatos.ts               ← rótulos de situação, formatação de data/hora
 │   ├── components/
 │   │   ├── SituacaoBadge.tsx         ← etiqueta colorida da situação
-│   │   └── BotaoCancelar.tsx         ← botão de cancelar (cliente e admin)
+│   │   ├── BotaoCancelar.tsx         ← botão de cancelar + janela de confirmação
+│   │   ├── Modal.tsx                 ← janela reutilizável (<dialog>)
+│   │   └── Logo.tsx                  ← marca JURUÁ LOG
 │   └── app/                          ← rotas (cada pasta = uma URL)
 │       ├── layout.tsx                ← HTML base, fonte, título
 │       ├── page.tsx                  ← "/" → redireciona conforme o papel
@@ -202,7 +206,9 @@ jurua-log-agendamento/
 │           │   ├── page.tsx          ← "Meus agendamentos" (cliente)
 │           │   ├── actions.ts        ← Server Actions: criar, cancelar, atualizar situação
 │           │   └── novo/             ← "Novo agendamento" (cliente e admin)
+│           ├── conta/                ← "Minha conta": dados + trocar senha (todos)
 │           └── admin/
+│               ├── clientes/         ← cadastro de empresas e usuários (admin)
 │               ├── page.tsx          ← busca os agendamentos da semana (admin)
 │               ├── AgendaSemanal.tsx ← quadro semanal, filtros, ocupação e modal de detalhes
 │               └── SituacaoSelect.tsx← troca de situação (usado no modal)
@@ -354,6 +360,8 @@ Todas em [supabase/migrations/0001_schema_inicial.sql](../supabase/migrations/00
 | `ocupa_vaga(situacao)` | Definição única de "agendamento ativo" |
 | `is_admin()` · `minha_empresa()` | Usadas nas políticas de RLS |
 | `prazo_cliente(a)` · `dentro_do_prazo(a)` | **Campos calculados.** A tela pede `select("*, prazo_cliente, dentro_do_prazo")` e recebe o prazo já calculado pelo banco. |
+| `criar_empresa` · `atualizar_empresa` · `atualizar_usuario` · `listar_usuarios` | **Só admin** (0004). Cadastro de empresas (CNPJ validado e formatado; CNPJ antigo inalterado é mantido) e vínculo/ativação de usuários. `listar_usuarios` traz e-mail e último acesso de `auth.users`. O admin não pode desativar a si mesmo. |
+| `minha_empresa()` (alterada na 0004) | Passa a ignorar empresas **inativas**: desativar uma empresa bloqueia todos os usuários dela. |
 | `cancelado_pela_operacao(a)` | **Campo calculado** (0003). Diz ao cliente se quem cancelou foi a operação. É `security definer` porque precisa ler o perfil do admin, que a RLS esconde do cliente, e devolve só verdadeiro/falso. |
 
 ### 7.3 Como funciona a proteção contra sobre-reserva (RN-07)
@@ -441,7 +449,7 @@ ela concede `SELECT` nas tabelas e `EXECUTE` nas funções auxiliares ao papel
 | Chave | Onde usar | Observação |
 |---|---|---|
 | **Publishable key** (`sb_publishable_…`) | `.env.local` / Vercel | Pode ficar visível no navegador; a segurança vem da RLS |
-| **Secret key** (`sb_secret_…`) | **Em lugar nenhum deste app** | Ignora a RLS. Nunca colocar no código, no `.env` versionado nem no front-end. |
+| **Secret key** (`sb_secret_…`) | `SUPABASE_SECRET_KEY` no `.env.local` / Vercel — **sem** `NEXT_PUBLIC_` | Ignora a RLS. Usada **só** em `src/lib/supabase/admin.ts` (marcado `server-only`: o build falha se for importado numa tela) e **só** para criar/apagar logins. Toda ação que a usa chama `exigirAdmin()` antes. Nunca no git nem no front-end. |
 
 ### 8.4 Cadastro de usuários
 
@@ -451,6 +459,10 @@ ela concede `SELECT` nas tabelas e `EXECUTE` nas funções auxiliares ao papel
   empresa**: não vê nem agenda nada e cai na tela "Acesso não liberado".
 - O papel **nunca** vem de dados enviados pelo usuário. Só um admin, via SQL,
   promove alguém.
+- Logins de clientes são criados pelo admin na tela **Clientes**: o servidor
+  confere que é admin, cria o login confirmado com a chave secreta, o gatilho
+  cria o perfil e `atualizar_usuario` vincula à empresa. Se o vínculo falhar,
+  o login é apagado (nada fica pela metade).
 
 ---
 
@@ -512,7 +524,9 @@ revalidatePath("/agendamentos");             // atualiza as telas afetadas
 | `/agendamentos` | cliente | lista (abas Próximos/Anteriores) + cancelar |
 | `/agendamentos/novo` | cliente / admin | data → horários com vagas → dados da entrega |
 | `/admin?semana=AAAA-MM-DD` | admin | quadro semanal (dom–sáb) por dia × horário; cartão clicável abre detalhes, troca de situação e cancelamento. Filtros de cliente/situação são feitos na tela, sem recarregar |
-| `/sem-acesso` | logado sem perfil | explicação + diagnóstico (só em desenvolvimento) |
+| `/admin/clientes` | admin | abas Empresas / Usuários: cadastrar, editar, ativar/desativar; ao criar usuário, mostra as credenciais para copiar |
+| `/conta` | todos | dados do usuário + trocar senha (confere a senha atual) |
+| `/sem-acesso` | logado sem perfil, perfil inativo ou empresa inativa | explicação + diagnóstico (só em desenvolvimento) |
 
 ---
 
@@ -557,6 +571,12 @@ update parametros set antecedencia_maxima_dias = 30;
 ```
 
 ### 10.3 Cadastrar uma empresa e um usuário cliente
+
+**Pela tela (recomendado):** Admin → **Clientes** → "+ Nova empresa" e depois
+"+ Novo usuário" (nome, e-mail, empresa, senha provisória). Copie os dados de
+acesso exibidos e envie ao cliente, que troca a senha em **Minha conta**.
+
+**Pelo SQL (alternativa):**
 
 1. Supabase → Authentication → Users → **Add user** (marcar *Auto Confirm User*).
 2. SQL Editor:

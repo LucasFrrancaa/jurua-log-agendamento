@@ -12,6 +12,7 @@ export default async function PainelLayout({ children }: { children: React.React
     ? [
         { href: "/admin", rotulo: "Agenda" },
         { href: "/agendamentos/novo", rotulo: "Novo agendamento" },
+        { href: "/admin/clientes", rotulo: "Clientes" },
       ]
     : [
         { href: "/agendamentos", rotulo: "Meus agendamentos" },
@@ -31,12 +32,12 @@ export default async function PainelLayout({ children }: { children: React.React
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="text-right leading-tight">
-              <span className="block font-medium">{perfil.nome}</span>
+            <Link href="/conta" title="Minha conta" className="group rounded-lg px-2 py-1 text-right leading-tight transition-colors hover:bg-white/5">
+              <span className="block font-medium group-hover:text-brand">{perfil.nome}</span>
               <span className="block text-xs text-on-dark-muted">
-                {admin ? "Administrador" : (perfil.empresa?.nome ?? "Sem empresa vinculada")}
+                {admin ? "Administrador" : (perfil.empresa?.nome ?? "Sem empresa vinculada")} · Minha conta
               </span>
-            </span>
+            </Link>
             <form action={sair}>
               <button className="botao-escuro">Sair</button>
             </form>

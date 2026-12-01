@@ -45,3 +45,32 @@ export type Disponibilidade = {
 };
 
 export type EstadoAcao = { erro?: string };
+
+/** Retorno das ações de formulário que também informam sucesso. */
+export type EstadoFormulario = {
+  erro?: string;
+  sucesso?: boolean;
+  /** Dados para exibir após criar um usuário (e-mail + senha provisória). */
+  credenciais?: { email: string; senha: string };
+};
+
+export type Empresa = {
+  id: string;
+  nome: string;
+  cnpj: string | null;
+  ativo: boolean;
+  criado_em: string;
+};
+
+/** Linha de listar_usuarios() (migração 0004). */
+export type UsuarioLista = {
+  id: string;
+  nome: string;
+  email: string;
+  papel: Papel;
+  empresa_id: string | null;
+  empresa_nome: string | null;
+  ativo: boolean;
+  criado_em: string;
+  ultimo_acesso: string | null;
+};

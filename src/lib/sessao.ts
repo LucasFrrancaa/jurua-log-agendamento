@@ -36,7 +36,12 @@ export const obterSessao = cache(async () => {
     motivo = `O perfil de ${user.email} existe, mas está com ativo = false.`;
   }
 
-  return { user, perfil: perfil?.ativo ? perfil : null, motivo };
+  // Empresa desativada (migração 0004): o cliente tem empresa_id, mas a RLS
+  // esconde a empresa (minha_empresa() devolve vazio) → sem acesso.
+  const empresaInativa = !!perfil && perfil.papel === "cliente" && !!perfil.empresa_id && !perfil.empresa;
+  if (empresaInativa) motivo = `A empresa de ${user.email} está desativada.`;
+
+  return { user, perfil: perfil?.ativo && !empresaInativa ? perfil : null, motivo };
 });
 
 /** Parâmetros operacionais (fuso etc.), memoizados por requisição. */

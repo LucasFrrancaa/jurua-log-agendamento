@@ -20,6 +20,8 @@ com capacidade limitada por faixa horária.
 | RF-11 / RN-08 Histórico automático e imutável | ✅ (banco) |
 | Admin: agendar em nome do cliente, cancelar a qualquer momento (motivo obrigatório), alterar situação | ✅ |
 | Cliente vê quando a operação cancelou, com data e motivo | ✅ |
+| Admin: cadastro de empresas e usuários (aba **Clientes**), ativar/desativar | ✅ |
+| Minha conta: trocar senha (cliente e admin) | ✅ |
 | RF-05 Editar / reagendar | 🟡 regra pronta no banco (`editar_agendamento`), falta a tela |
 | RF-09 Ocorrências · RF-10 Dashboard | ⏳ aguardando definições com o cliente |
 
@@ -47,17 +49,20 @@ npm run test:db
 1. Crie uma conta em [supabase.com](https://supabase.com) → **New project**
    (região: *South America (São Paulo)*).
 2. **SQL Editor** → cole e rode, **em ordem**, cada arquivo de `supabase/migrations/`
-   (`0001_schema_inicial.sql`, `0002_permissoes.sql`, `0003_cancelamento_operacao.sql`, …).
+   (`0001_schema_inicial.sql`, `0002_permissoes.sql`, `0003_cancelamento_operacao.sql`,
+   `0004_cadastro_clientes.sql`, …).
 3. **Authentication → Sign In / Providers** → desative **"Allow new users to sign up"**
    (os acessos são criados pela operação, não por autocadastro).
 4. **Authentication → Users → Add user** → crie (marcando *Auto Confirm User*):
    `admin@demo.com`, `cliente1@demo.com`, `cliente2@demo.com`.
 5. **SQL Editor** → rode `supabase/seed.sql` (cria 2 empresas e vincula os usuários).
+   Depois disso, novos clientes são cadastrados pela própria tela **Admin → Clientes**.
 
 ### 2. Rodar localmente
 
 ```bash
 cp .env.example .env.local   # preencha com Project Settings > API Keys
+                             # (inclui SUPABASE_SECRET_KEY, usada só no servidor)
 npm install
 npm run dev                  # http://localhost:3000
 ```
@@ -66,8 +71,9 @@ npm run dev                  # http://localhost:3000
 
 1. Suba o repositório no GitHub.
 2. Em [vercel.com](https://vercel.com) → **Add New Project** → importe o repositório.
-3. Em *Environment Variables*, adicione `NEXT_PUBLIC_SUPABASE_URL` e
-   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. Em *Environment Variables*, adicione `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY` (esta **sem**
+   `NEXT_PUBLIC_`: é usada só no servidor para criar logins).
 4. Deploy. Cada `git push` na `main` publica uma nova versão.
 
 > No plano gratuito, o Supabase pausa projetos após ~7 dias sem acesso.
