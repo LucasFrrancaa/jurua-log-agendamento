@@ -10,6 +10,9 @@ export const SITUACOES: Record<Situacao, { rotulo: string; classe: string }> = {
   cancelado: { rotulo: "Cancelado", classe: "bg-surface-soft text-stone ring-hairline" },
 };
 
+/** Mesma regra do banco (ocupa_vaga): cancelado e não realizado liberam a vaga. */
+export const ocupaVaga = (s: Situacao) => s !== "cancelado" && s !== "nao_realizado";
+
 /** "2026-12-03" -> "qui, 03/12/2026" */
 export function formatarData(data: string) {
   const [ano, mes, dia] = data.split("-").map(Number);
@@ -59,4 +62,39 @@ export function rotuloSemana(inicio: string, fim: string) {
     return `${String(dia).padStart(2, "0")} ${m}`;
   };
   return `${fmt(inicio)} – ${fmt(fim)} ${fim.slice(0, 4)}`;
+}
+
+// ─── Mês ("YYYY-MM") ─────────────────────────────────────────────────────────
+
+export const ehData = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+export const ehMes = (v: unknown): v is string => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+
+/** "2026-12" + 1 -> "2027-01" */
+export function somarMeses(mes: string, n: number) {
+  const [ano, m] = mes.split("-").map(Number);
+  return new Date(Date.UTC(ano, m - 1 + n, 1)).toISOString().slice(0, 7);
+}
+
+/** Último dia do mês: "2026-02" -> "2026-02-28" */
+export function fimDoMes(mes: string) {
+  return somarDias(`${somarMeses(mes, 1)}-01`, -1);
+}
+
+/**
+ * Dias exibidos no calendário do mês: do domingo da 1ª semana ao sábado da
+ * última (35 ou 42 dias). Os dias fora do mês completam as semanas.
+ */
+export function gradeDoMes(mes: string) {
+  const inicio = inicioDaSemana(`${mes}-01`);
+  const fim = somarDias(inicioDaSemana(fimDoMes(mes)), 6);
+  const dias: string[] = [];
+  for (let d = inicio; d <= fim; d = somarDias(d, 1)) dias.push(d);
+  return dias;
+}
+
+/** "2026-12" -> "Dezembro de 2026" */
+export function rotuloMes(mes: string) {
+  const [ano, m] = mes.split("-").map(Number);
+  const nome = new Date(Date.UTC(ano, m - 1, 1)).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" });
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${ano}`;
 }

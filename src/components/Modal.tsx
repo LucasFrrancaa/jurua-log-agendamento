@@ -43,7 +43,7 @@ export function Modal({ aberto, aoFechar, titulo, sobrelinha, travado = false, c
         e.stopPropagation();
         if (e.target === e.currentTarget && !travado) ref.current?.close();
       }}
-      className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-hairline p-0 text-left text-ink shadow-modal backdrop:bg-teal-deep/60"
+      className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-hairline p-0 text-left text-ink shadow-modal backdrop:bg-teal-deep/60"
     >
       {aberto && (
         <div className="space-y-4 p-5">

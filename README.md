@@ -16,6 +16,7 @@ com capacidade limitada por faixa horária.
 | RF-04 Cliente vê só os agendamentos da própria empresa | ✅ (garantido no banco via RLS) |
 | RF-06 / RN-04 Cancelamento até 16h do dia anterior | ✅ |
 | RF-07 Agenda semanal do administrador (quadro por dia × horário, filtros, ocupação, detalhes) | ✅ |
+| Agenda mensal do administrador (calendário com ocupação por dia, resumo do mês e janela com os agendamentos de cada dia) | ✅ |
 | RF-08 / RN-02 / RN-07 Capacidade com proteção contra concorrência | ✅ |
 | RF-11 / RN-08 Histórico automático e imutável | ✅ (banco) |
 | Admin: agendar em nome do cliente, cancelar a qualquer momento (motivo obrigatório), alterar situação | ✅ |

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SituacaoBadge } from "@/components/SituacaoBadge";
 import { BotaoCancelar } from "@/components/BotaoCancelar";
-import { SITUACOES, formatarData, formatarHora, partesDoDia } from "@/lib/formatos";
+import { formatarData, formatarHora, ocupaVaga, partesDoDia } from "@/lib/formatos";
 import type { Agendamento, Situacao } from "@/lib/tipos";
 import { SituacaoSelect } from "./SituacaoSelect";
+import { passaNosFiltros, type Filtros } from "./FiltrosAgenda";
 
 export type Horario = { hora: string; capacidade: number; ativo: boolean };
 
@@ -17,7 +17,9 @@ type Props = {
   fuso: string;
   horarios: Horario[];
   agendamentos: Agendamento[];
-  empresas: { id: string; nome: string }[];
+  filtros: Filtros; // vêm do PainelAgenda (compartilhados com a visão mensal)
+  /** Dia vindo do clique no calendário mensal (?dia=): abre nele e fica destacado. */
+  diaInicial?: string;
 };
 
 /** Cor do cartão por situação (tons pastel, como um quadro kanban). */
@@ -30,9 +32,6 @@ const COR_CARTAO: Record<Situacao, string> = {
   cancelado: "bg-canvas hover:bg-surface-soft border-hairline border-l-muted text-stone",
 };
 
-/** Mesma regra do banco (ocupa_vaga): cancelado e não realizado liberam a vaga. */
-const ocupaVaga = (s: Situacao) => s !== "cancelado" && s !== "nao_realizado";
-
 const iniciais = (nome?: string | null) =>
   (nome ?? "?")
     .split(/\s+/)
@@ -41,15 +40,12 @@ const iniciais = (nome?: string | null) =>
     .map((p) => p[0]?.toUpperCase())
     .join("") || "?";
 
-export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empresas }: Props) {
-  const router = useRouter();
-  const [empresa, setEmpresa] = useState("");
-  const [situacao, setSituacao] = useState<Situacao | "">("");
-  const [verCancelados, setVerCancelados] = useState(false);
+export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, filtros, diaInicial }: Props) {
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
   // Celular/tablet: mostra um dia por vez (escolhido na barra de dias).
   // Ao trocar de semana, se o dia escolhido não está nela, volta para hoje/domingo.
-  const [diaEscolhido, setDiaEscolhido] = useState<string | null>(null);
+  const [diaEscolhido, setDiaEscolhido] = useState<string | null>(diaInicial ?? null);
+  const destacado = diaInicial && dias.includes(diaInicial) ? diaInicial : null;
   const diaAtivo = diaEscolhido && dias.includes(diaEscolhido) ? diaEscolhido : dias.includes(hoje) ? hoje : dias[0];
 
   // Sempre derivado das props: após alterar situação/cancelar, o servidor
@@ -76,55 +72,17 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empres
       const chave = `${a.data}|${a.hora}`;
       if (ocupaVaga(a.situacao)) ocupacao.set(chave, (ocupacao.get(chave) ?? 0) + 1);
 
-      if (empresa && a.empresa_id !== empresa) continue;
-      if (situacao && a.situacao !== situacao) continue;
-      if (!situacao && !verCancelados && a.situacao === "cancelado") continue;
+      if (!passaNosFiltros(filtros, a)) continue;
       visiveis.set(chave, [...(visiveis.get(chave) ?? []), a]);
     }
     return { ocupacao, visiveis };
-  }, [agendamentos, empresa, situacao, verCancelados]);
+  }, [agendamentos, filtros]);
 
   const totalDoDia = (dia: string) =>
     linhas.reduce((soma, h) => soma + (visiveis.get(`${dia}|${h.hora}`)?.length ?? 0), 0);
 
   return (
     <>
-      {/* Barra de filtros — filtram na hora, sem recarregar */}
-      <div className="cartao flex flex-wrap items-end gap-3 p-4">
-        <div>
-          <label htmlFor="f-semana" className="rotulo text-xs text-steel">Ir para a data</label>
-          <input
-            key={dias[0]} // ao trocar de semana, reinicia o valor exibido
-            id="f-semana"
-            type="date"
-            defaultValue={dias[0]}
-            onChange={(e) => e.target.value && router.push(`/admin?semana=${e.target.value}`)}
-            className="campo h-10"
-          />
-        </div>
-        <div className="min-w-44 flex-1 sm:flex-none">
-          <label htmlFor="f-empresa" className="rotulo text-xs text-steel">Cliente</label>
-          <select id="f-empresa" value={empresa} onChange={(e) => setEmpresa(e.target.value)} className="campo h-10">
-            <option value="">Todos</option>
-            {empresas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
-          </select>
-        </div>
-        <div className="min-w-40 flex-1 sm:flex-none">
-          <label htmlFor="f-situacao" className="rotulo text-xs text-steel">Situação</label>
-          <select id="f-situacao" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao | "")} className="campo h-10">
-            <option value="">Todas</option>
-            {Object.entries(SITUACOES).map(([valor, s]) => <option key={valor} value={valor}>{s.rotulo}</option>)}
-          </select>
-        </div>
-        <label className="flex items-center gap-2 pb-2 text-sm text-slate">
-          <input type="checkbox" checked={verCancelados} onChange={(e) => setVerCancelados(e.target.checked)} className="accent-brand-dark" />
-          Exibir cancelados
-        </label>
-        <div className="ml-auto hidden flex-wrap gap-1.5 pb-1.5 lg:flex">
-          {(Object.keys(SITUACOES) as Situacao[]).map((s) => <SituacaoBadge key={s} situacao={s} />)}
-        </div>
-      </div>
-
       {/* Celular/tablet: barra para escolher o dia (no computador aparecem as 7 colunas) */}
       <div className="grid grid-cols-7 gap-1 lg:hidden" role="tablist" aria-label="Dias da semana">
         {dias.map((dia) => {
@@ -165,7 +123,7 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, empres
               <section
                 key={dia}
                 aria-label={formatarData(dia)}
-                className={`min-w-0 flex-col rounded-xl p-2 ${dia === diaAtivo ? "flex" : "hidden"} lg:flex ${ehHoje ? "bg-brand-feature/60 ring-1 ring-brand-dark/20" : "bg-surface-soft"}`}
+                className={`min-w-0 flex-col rounded-xl p-2 ${dia === diaAtivo ? "flex" : "hidden"} lg:flex ${ehHoje ? "bg-brand-feature/60 ring-1 ring-brand-dark/20" : "bg-surface-soft"} ${dia === destacado ? "lg:ring-2 lg:ring-ink" : ""}`}
               >
                 <header className="mb-2 flex items-center justify-between px-1 pt-1">
                   <p className={`text-sm ${ehHoje ? "font-semibold text-brand-dark" : passado ? "text-stone" : "font-medium text-charcoal"}`}>

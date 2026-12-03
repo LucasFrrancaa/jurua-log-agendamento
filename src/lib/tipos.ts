@@ -37,6 +37,15 @@ export type Agendamento = {
   empresa?: { nome: string } | null;
 };
 
+/** Linha usada na visão mensal: totais do calendário + o que a janela do dia exibe. */
+export type AgendamentoResumo = Pick<
+  Agendamento,
+  "id" | "codigo" | "data" | "hora" | "situacao" | "empresa_id" | "identificacao_carga" | "tipo_veiculo" | "placa" | "motivo_cancelamento"
+> & {
+  cancelado_pela_operacao: boolean;
+  empresa: { nome: string } | null;
+};
+
 export type Disponibilidade = {
   hora: string;
   capacidade: number;
