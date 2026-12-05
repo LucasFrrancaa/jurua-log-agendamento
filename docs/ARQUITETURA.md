@@ -194,6 +194,7 @@ jurua-log-agendamento/
 │   │   ├── SituacaoBadge.tsx         ← etiqueta colorida da situação
 │   │   ├── BotaoCancelar.tsx         ← botão de cancelar + janela de confirmação
 │   │   ├── Modal.tsx                 ← janela reutilizável (<dialog>)
+│   │   ├── SeletorData.tsx           ← calendário próprio pt-BR (dd/mm/aaaa, dom–sáb); substitui o <input type="date"> nativo
 │   │   └── Logo.tsx                  ← marca JURUÁ LOG
 │   └── app/                          ← rotas (cada pasta = uma URL)
 │       ├── layout.tsx                ← HTML base, fonte, título

@@ -35,6 +35,7 @@ export function PainelAgenda(props: Props) {
           aoMudar={setFiltros}
           empresas={props.empresas}
           dataReferencia={props.dias[0]}
+          hoje={props.hoje}
           aoIrPara={(data) => router.push(`/admin?semana=${data}`)}
         />
       ) : (

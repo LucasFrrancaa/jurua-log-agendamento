@@ -21,6 +21,24 @@ export function formatarData(data: string) {
   return `${semana}, ${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}/${ano}`;
 }
 
+/** "2026-12-04" -> "04/12/2026" (padrão brasileiro) */
+export function formatarDataCurta(data: string) {
+  const [ano, mes, dia] = data.split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+/** "2026-12-04" -> "sexta-feira, 4 de dezembro de 2026" (para leitores de tela) */
+export function formatarDataExtenso(data: string) {
+  const [ano, mes, dia] = data.split("-").map(Number);
+  return new Date(Date.UTC(ano, mes - 1, dia)).toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 /** "10:00:00" -> "10h" */
 export function formatarHora(hora: string) {
   const [h, m] = hora.split(":");

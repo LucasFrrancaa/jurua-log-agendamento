@@ -1,6 +1,7 @@
 "use client";
 
 import { SituacaoBadge } from "@/components/SituacaoBadge";
+import { SeletorData } from "@/components/SeletorData";
 import { SITUACOES } from "@/lib/formatos";
 import type { Situacao } from "@/lib/tipos";
 
@@ -18,6 +19,7 @@ type Props = Comum &
         /** Semana: campo "Ir para a data" + legenda das situações na barra. */
         modo: "semana";
         dataReferencia: string;
+        hoje: string;
         aoIrPara: (data: string) => void;
       }
     | {
@@ -74,13 +76,13 @@ export function FiltrosAgenda(props: Props) {
       <div className="cartao flex flex-wrap items-end gap-3 p-4">
         <div>
           <label htmlFor="f-data" className="rotulo text-xs text-steel">Ir para a data</label>
-          <input
-            key={props.dataReferencia} // ao navegar, reinicia o valor exibido
+          <SeletorData
+            key={props.dataReferencia} // ao navegar, reinicia o mês exibido no calendário
             id="f-data"
-            type="date"
-            defaultValue={props.dataReferencia}
-            onChange={(e) => e.target.value && props.aoIrPara(e.target.value)}
-            className="campo h-10"
+            valor={props.dataReferencia}
+            hoje={props.hoje}
+            aoMudar={props.aoIrPara}
+            className="w-44 [&_.campo]:h-10"
           />
         </div>
         <div className="min-w-44 flex-1 sm:flex-none">

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarAgendamento } from "../actions";
 import { formatarData, formatarHora } from "@/lib/formatos";
+import { SeletorData } from "@/components/SeletorData";
 import type { Disponibilidade } from "@/lib/tipos";
 
 type Props = {
@@ -33,15 +34,7 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
         <h2 className="flex items-center gap-2 text-lg font-medium"><span className="flex size-6 items-center justify-center rounded-full bg-teal-deep text-xs font-semibold text-brand">1</span>Data e horário</h2>
         <div className="max-w-xs">
           <label htmlFor="data-sel" className="rotulo">Data da entrega</label>
-          <input
-            id="data-sel"
-            type="date"
-            className="campo"
-            value={data}
-            min={minimo}
-            max={maximo}
-            onChange={(e) => trocarData(e.target.value)}
-          />
+          <SeletorData id="data-sel" valor={data} hoje={minimo} minimo={minimo} maximo={maximo} aoMudar={trocarData} />
           <p className="mt-1 text-xs text-steel">{formatarData(data)}</p>
         </div>
 
