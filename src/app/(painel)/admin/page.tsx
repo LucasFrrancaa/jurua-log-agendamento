@@ -81,12 +81,15 @@ export default async function AgendaAdmin({ searchParams }: PageProps<"/admin">)
           rotuloPeriodo="mês"
         />
         {error && <p className="text-sm text-erro">Erro ao carregar: {error.message}</p>}
-        {truncado && (
+        {truncado ? (
           <p className="rounded-xl bg-aviso-bg px-4 py-3 text-sm text-aviso">
             Este mês tem mais de {LIMITE_LINHAS} registros e os totais podem estar incompletos. Use a visão semanal para os detalhes.
           </p>
-        )}
+        ) : null}
+        {/* Mesma posição e mesma key nas duas visões: o React REAPROVEITA o
+            PainelAgenda ao trocar Semana ⇄ Mês, mantendo os filtros escolhidos. */}
         <PainelAgenda
+          key="painel-agenda"
           visao="mes"
           mes={mes}
           grade={grade}
@@ -135,7 +138,9 @@ export default async function AgendaAdmin({ searchParams }: PageProps<"/admin">)
         rotuloPeriodo="semana"
       />
       {error && <p className="text-sm text-erro">Erro ao carregar: {error.message}</p>}
+      {null /* lugar do aviso de limite (só existe no mês) — mantém a mesma estrutura */}
       <PainelAgenda
+        key="painel-agenda"
         visao="semana"
         dias={dias}
         diaInicial={diaInicial}
