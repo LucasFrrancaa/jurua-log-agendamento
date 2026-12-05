@@ -26,19 +26,28 @@ export function PainelAgenda(props: Props) {
   const router = useRouter();
   const [filtros, setFiltros] = useState<Filtros>({ empresa: "", situacao: "", verCancelados: false });
 
-  const dataReferencia = props.visao === "semana" ? props.dias[0] : `${props.mes}-01`;
-  const irPara = (data: string) =>
-    router.push(props.visao === "semana" ? `/admin?semana=${data}` : `/admin?visao=mes&mes=${data.slice(0, 7)}`);
-
   return (
     <>
-      <FiltrosAgenda
-        filtros={filtros}
-        aoMudar={setFiltros}
-        empresas={props.empresas}
-        dataReferencia={dataReferencia}
-        aoIrPara={irPara}
-      />
+      {props.visao === "semana" ? (
+        <FiltrosAgenda
+          modo="semana"
+          filtros={filtros}
+          aoMudar={setFiltros}
+          empresas={props.empresas}
+          dataReferencia={props.dias[0]}
+          aoIrPara={(data) => router.push(`/admin?semana=${data}`)}
+        />
+      ) : (
+        <FiltrosAgenda
+          modo="mes"
+          filtros={filtros}
+          aoMudar={setFiltros}
+          empresas={props.empresas}
+          mesSelecionado={props.mes}
+          anoHoje={Number(props.hoje.slice(0, 4))}
+          aoEscolherMes={(mes) => router.push(`/admin?visao=mes&mes=${mes}`)}
+        />
+      )}
 
       {props.visao === "semana" ? (
         <AgendaSemanal

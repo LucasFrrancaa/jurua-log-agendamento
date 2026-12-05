@@ -28,27 +28,27 @@ const COR_PONTO: Record<Situacao, string> = {
   cancelado: "bg-muted",
 };
 
-/** Cabeçalho colorido de cada dia da semana (estilo planner). Domingo → sábado. */
+/** Dias da semana (domingo → sábado). */
 const SEMANA = [
-  { nome: "Domingo", curto: "Dom", cor: "bg-accent-orange text-white" },
-  { nome: "Segunda", curto: "Seg", cor: "bg-accent-blue text-white" },
-  { nome: "Terça", curto: "Ter", cor: "bg-accent-pink text-white" },
-  { nome: "Quarta", curto: "Qua", cor: "bg-brand-mid text-white" },
-  { nome: "Quinta", curto: "Qui", cor: "bg-[#f2c94c] text-ink" },
-  { nome: "Sexta", curto: "Sex", cor: "bg-accent-purple text-white" },
-  { nome: "Sábado", curto: "Sáb", cor: "bg-teal text-white" },
+  { nome: "Domingo", curto: "Dom" },
+  { nome: "Segunda", curto: "Seg" },
+  { nome: "Terça", curto: "Ter" },
+  { nome: "Quarta", curto: "Qua" },
+  { nome: "Quinta", curto: "Qui" },
+  { nome: "Sexta", curto: "Sex" },
+  { nome: "Sábado", curto: "Sáb" },
 ];
 
-/** Fundo das células: fim de semana sombreado (domingo verde-água, sábado cinza). */
-const FUNDO_COLUNA = ["bg-[#e6f4f1]", "bg-canvas", "bg-canvas", "bg-canvas", "bg-canvas", "bg-canvas", "bg-surface-soft"];
+/** Fundo das células: fim de semana levemente sombreado. */
+const FUNDO_COLUNA = ["bg-surface", "bg-canvas", "bg-canvas", "bg-canvas", "bg-canvas", "bg-canvas", "bg-surface"];
 
-/** Nível de ocupação do dia → cor do selo. */
+/** Nível de ocupação do dia → cor do selo (tons suaves do tema). */
 function nivel(ocupadas: number, capacidade: number) {
   if (!capacidade || ocupadas === 0) return { classe: "bg-surface-soft text-steel", rotulo: "" };
   const r = ocupadas / capacidade;
-  if (r >= 1) return { classe: "bg-accent-orange text-white", rotulo: "Lotado" };
-  if (r >= 0.75) return { classe: "bg-[#f2c94c] text-ink", rotulo: "Quase cheio" };
-  return { classe: "bg-brand-soft text-brand-dark", rotulo: "" };
+  if (r >= 1) return { classe: "bg-erro-bg text-erro", rotulo: "Lotado" };
+  if (r >= 0.75) return { classe: "bg-aviso-bg text-aviso", rotulo: "Quase cheio" };
+  return { classe: "bg-brand-feature text-brand-dark", rotulo: "" };
 }
 
 export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros }: Props) {
@@ -59,14 +59,19 @@ export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros
   const ultimo = fimDoMes(mes);
 
   const { porDia, resumo } = useMemo(() => {
-    const porDia = new Map<string, { ocupadas: number; visiveis: number }>();
+    // visiveis = ativos que passam nos filtros; cancelados = cancelados que passam
+    // nos filtros (só aparecem com "Exibir cancelados" ou filtro "Cancelado").
+    const porDia = new Map<string, { ocupadas: number; visiveis: number; cancelados: number }>();
     const resumo = { entregas: 0, ocupadas: 0, concluidos: 0, naoRealizados: 0, cancelados: 0, canceladosOperacao: 0, diasLotados: 0, dias: 0 };
 
     for (const a of agendamentos) {
-      const d = porDia.get(a.data) ?? { ocupadas: 0, visiveis: 0 };
+      const d = porDia.get(a.data) ?? { ocupadas: 0, visiveis: 0, cancelados: 0 };
       // Ocupação é sempre a REAL (sem filtros), como na visão semanal.
       if (ocupaVaga(a.situacao)) d.ocupadas++;
-      if (passaNosFiltros(filtros, a)) d.visiveis++;
+      if (passaNosFiltros(filtros, a)) {
+        if (a.situacao === "cancelado") d.cancelados++;
+        else d.visiveis++;
+      }
       porDia.set(a.data, d);
 
       // Resumo: só dias do mês; respeita o filtro de cliente (não o de situação,
@@ -113,24 +118,26 @@ export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros
   return (
     <>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        {/* Calendário (moldura escura, cabeçalhos coloridos, dias limpos) */}
-        <section aria-label="Calendário do mês" className="rounded-2xl bg-teal-deep p-1.5 shadow-cartao sm:p-3">
-          <div className="mb-1 grid grid-cols-7 gap-1 sm:mb-1.5 sm:gap-1.5">
+        {/* Calendário (dias limpos: número + selo de ocupação) */}
+        <section aria-label="Calendário do mês" className="cartao overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-hairline bg-surface-soft">
             {SEMANA.map((d) => (
-              <div key={d.nome} className={`rounded-md py-1 text-center text-[10px] font-bold uppercase tracking-[0.5px] sm:py-1.5 sm:text-xs ${d.cor}`}>
+              <div key={d.nome} className="py-2 text-center text-[11px] font-semibold uppercase tracking-[1px] text-steel">
                 <span className="sm:hidden">{d.curto}</span>
                 <span className="hidden sm:inline">{d.nome}</span>
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+          {/* gap-px sobre fundo cinza = linhas finas entre os dias */}
+          <div className="grid grid-cols-7 gap-px bg-hairline-soft">
             {grade.map((dia, i) => {
               const doMes = dia >= primeiro && dia <= ultimo;
               const ehHoje = dia === hoje;
               const info = porDia.get(dia);
               const ocupadas = info?.ocupadas ?? 0;
               const visiveis = info?.visiveis ?? 0;
+              const cancelados = info?.cancelados ?? 0;
               const n = nivel(ocupadas, capacidadeDia);
               const numero = Number(dia.slice(8, 10));
 
@@ -139,10 +146,10 @@ export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros
                   key={dia}
                   type="button"
                   onClick={() => setDiaAberto(dia)}
-                  aria-label={`Dia ${numero}: ${visiveis} agendamento(s), ${ocupadas} de ${capacidadeDia} vagas ocupadas${n.rotulo ? ` (${n.rotulo})` : ""}. Ver detalhes do dia.`}
-                  className={`relative flex aspect-square flex-col justify-between rounded-md p-1 text-left transition sm:aspect-auto sm:min-h-24 sm:rounded-lg sm:p-2
-                    ${FUNDO_COLUNA[i % 7]} ${doMes ? "" : "opacity-35"}
-                    hover:ring-2 hover:ring-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand`}
+                  aria-label={`Dia ${numero}: ${visiveis} agendamento(s)${cancelados ? `, ${cancelados} cancelado(s)` : ""}, ${ocupadas} de ${capacidadeDia} vagas ocupadas${n.rotulo ? ` (${n.rotulo})` : ""}. Ver detalhes do dia.`}
+                  className={`relative flex aspect-square flex-col justify-between p-1 text-left transition-colors sm:aspect-auto sm:min-h-24 sm:p-2
+                    ${FUNDO_COLUNA[i % 7]} ${doMes ? "" : "opacity-40"}
+                    hover:bg-brand-feature/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-dark`}
                 >
                   <span
                     className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold sm:size-8 sm:text-base ${
@@ -152,10 +159,21 @@ export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros
                     {numero}
                   </span>
 
-                  {visiveis > 0 && (
-                    <span className={`self-end rounded-full px-1.5 text-[10px] font-semibold leading-4 sm:self-start sm:px-2 sm:py-0.5 sm:text-xs ${n.classe}`}>
-                      {visiveis}
-                      <span className="hidden sm:inline"> {n.rotulo === "Lotado" ? "· lotado" : "agend."}</span>
+                  {(visiveis > 0 || cancelados > 0) && (
+                    <span className="flex flex-wrap justify-end gap-1 sm:justify-start">
+                      {visiveis > 0 && (
+                        <span className={`rounded-full px-1.5 text-[10px] font-semibold leading-4 sm:px-2 sm:py-0.5 sm:text-xs ${n.classe}`}>
+                          {visiveis}
+                          <span className="hidden sm:inline"> {n.rotulo === "Lotado" ? "· lotado" : "agend."}</span>
+                        </span>
+                      )}
+                      {/* Cancelados: selo vermelho separado (só com "Exibir cancelados" / filtro "Cancelado") */}
+                      {cancelados > 0 && (
+                        <span className="rounded-full bg-cancelado-bg px-1.5 text-[10px] font-semibold leading-4 text-cancelado sm:px-2 sm:py-0.5 sm:text-xs">
+                          {cancelados}
+                          <span className="hidden sm:inline"> canc.</span>
+                        </span>
+                      )}
                     </span>
                   )}
                 </button>
@@ -166,16 +184,15 @@ export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros
 
         {/* Painel lateral */}
         <aside className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          {/* Resumo (bloco "anotações") */}
-          <section aria-label="Resumo do mês" className="overflow-hidden rounded-2xl bg-[#fff3c4] shadow-sutil">
-            <div aria-hidden className="flex justify-between bg-[#f2c94c] px-3 py-1.5">
-              {Array.from({ length: 12 }, (_, i) => <span key={i} className="size-1.5 rounded-full bg-teal-deep/70" />)}
+          {/* Resumo do mês */}
+          <section aria-label="Resumo do mês" className="cartao overflow-hidden">
+            <div className="bg-teal-deep px-4 py-4 text-on-dark">
+              <p className="sobrelinha text-brand">Resumo do mês</p>
+              <p className="mt-1 text-4xl font-medium tracking-[-1px]">{resumo.entregas}</p>
+              <p className="text-xs text-on-dark-muted">entregas {filtros.empresa ? "do cliente filtrado" : "(sem contar canceladas)"}</p>
             </div>
-            <div className="p-4">
-              <p className="text-sm font-semibold text-ink">Resumo do mês</p>
-              <p className="mt-2 text-4xl font-medium tracking-[-1px] text-ink">{resumo.entregas}</p>
-              <p className="text-xs text-slate">entregas {filtros.empresa ? "do cliente filtrado" : "(sem contar canceladas)"}</p>
-              <dl className="mt-3 divide-y divide-[#e9d48a] text-sm">
+            <div className="px-4 pb-2 pt-1">
+              <dl className="divide-y divide-hairline-soft text-sm">
                 {linhasResumo.map((l) => (
                   <div key={l.rotulo} className="flex items-baseline justify-between gap-2 py-1.5">
                     <dt className="text-slate">{l.rotulo}</dt>
@@ -189,15 +206,15 @@ export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros
             </div>
           </section>
 
-          {/* Atenção (bloco "tarefas") */}
-          <section aria-label="Dias que pedem atenção" className="overflow-hidden rounded-2xl bg-canvas shadow-sutil ring-1 ring-hairline">
-            <p className="bg-accent-orange px-4 py-2 text-center text-sm font-bold uppercase tracking-[1px] text-white">Atenção</p>
+          {/* Dias que pedem atenção */}
+          <section aria-label="Dias que pedem atenção" className="cartao overflow-hidden">
+            <p className="sobrelinha border-b border-hairline-soft px-4 py-3">Atenção</p>
             {atencao.length === 0 ? (
               <p className="px-4 py-4 text-sm text-steel">
                 {mesEncerrado ? "Mês encerrado." : "Nenhum dia lotado ou quase cheio daqui para frente."}
               </p>
             ) : (
-              <ul className="divide-y divide-dashed divide-hairline">
+              <ul className="divide-y divide-hairline-soft">
                 {atencao.slice(0, 8).map((x) => {
                   const lotado = x.ocupadas >= capacidadeDia;
                   return (
@@ -208,7 +225,7 @@ export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros
                         className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm hover:bg-surface"
                       >
                         <span className="capitalize text-ink">{formatarData(x.dia).slice(0, 10)}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${lotado ? "bg-accent-orange text-white" : "bg-[#f2c94c] text-ink"}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${lotado ? "bg-erro-bg text-erro" : "bg-aviso-bg text-aviso"}`}>
                           {lotado ? "Lotado" : "Quase cheio"} · {x.ocupadas}/{capacidadeDia}
                         </span>
                       </button>
@@ -224,9 +241,12 @@ export function AgendaMensal({ mes, grade, hoje, horarios, agendamentos, filtros
 
       {/* Legenda */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-steel">
-        <span className="inline-flex items-center gap-1.5"><span className="rounded-full bg-brand-soft px-2 font-semibold text-brand-dark">3</span> com vagas</span>
-        <span className="inline-flex items-center gap-1.5"><span className="rounded-full bg-[#f2c94c] px-2 font-semibold text-ink">6</span> quase cheio</span>
-        <span className="inline-flex items-center gap-1.5"><span className="rounded-full bg-accent-orange px-2 font-semibold text-white">8</span> lotado</span>
+        <span className="inline-flex items-center gap-1.5"><span className="rounded-full bg-brand-feature px-2 font-semibold text-brand-dark">3</span> com vagas</span>
+        <span className="inline-flex items-center gap-1.5"><span className="rounded-full bg-aviso-bg px-2 font-semibold text-aviso">6</span> quase cheio</span>
+        <span className="inline-flex items-center gap-1.5"><span className="rounded-full bg-erro-bg px-2 font-semibold text-erro">8</span> lotado</span>
+        {(filtros.verCancelados || filtros.situacao === "cancelado") && (
+          <span className="inline-flex items-center gap-1.5"><span className="rounded-full bg-cancelado-bg px-2 font-semibold text-cancelado">1 canc.</span> cancelados</span>
+        )}
         <span className="sm:ml-auto">Clique num dia para ver os detalhes.</span>
       </div>
 

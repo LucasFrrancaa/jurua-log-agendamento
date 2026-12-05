@@ -211,7 +211,7 @@ jurua-log-agendamento/
 │               ├── clientes/         ← cadastro de empresas e usuários (admin)
 │               ├── page.tsx          ← busca a semana OU o mês (?visao=mes) e monta o cabeçalho
 │               ├── PainelAgenda.tsx  ← guarda os filtros e alterna Semana / Mês
-│               ├── FiltrosAgenda.tsx ← barra de filtros compartilhada pelas duas visões
+│               ├── FiltrosAgenda.tsx ← barra de filtros (semana: "ir para a data"; mês: seletores de mês e ano)
 │               ├── AgendaSemanal.tsx ← quadro semanal, ocupação e modal de detalhes
 │               ├── AgendaMensal.tsx  ← calendário do mês + resumo + janela do dia
 │               └── SituacaoSelect.tsx← troca de situação (usado no modal)
@@ -526,7 +526,7 @@ revalidatePath("/agendamentos");             // atualiza as telas afetadas
 | `/` | logado | redireciona: admin → `/admin`, cliente → `/agendamentos` |
 | `/agendamentos` | cliente | lista (abas Próximos/Anteriores) + cancelar |
 | `/agendamentos/novo` | cliente / admin | data → horários com vagas → dados da entrega |
-| `/admin?visao=mes&mes=AAAA-MM` | admin | calendário estilo *planner* (moldura escura, cabeçalho colorido por dia, fim de semana sombreado). Cada dia mostra só o número e um selo com a quantidade de agendamentos, colorido pela ocupação real (com vagas / quase cheio ≥ 75% / lotado). Painel lateral com o **resumo do mês** (entregas, % de ocupação, concluídas, não realizadas, canceladas — separando as da operação — e dias lotados) e a lista **Atenção** (próximos dias lotados ou quase cheios). Clicar num dia abre uma **janela com os agendamentos do dia** agrupados por horário (empresa, carga, placa, situação, motivo de cancelamento), com os botões "Gerenciar na semana" (`?semana=…&dia=…`) e "Agendar neste dia". Os dados da janela já vêm na consulta do mês, então ela abre sem nova ida ao Supabase. Os filtros são mantidos ao alternar Semana/Mês. Se a consulta passar de 1.000 linhas (limite do Supabase), a tela avisa. |
+| `/admin?visao=mes&mes=AAAA-MM` | admin | calendário limpo (fundo branco, linhas finas, fim de semana levemente sombreado). Cada dia mostra só o número e um selo com a quantidade de agendamentos, em tons suaves conforme a ocupação real (verde com vagas / âmbar quase cheio ≥ 75% / laranja lotado). Painel lateral com o **resumo do mês** (entregas, % de ocupação, concluídas, não realizadas, canceladas — separando as da operação — e dias lotados) e a lista **Atenção** (próximos dias lotados ou quase cheios). Clicar num dia abre uma **janela com os agendamentos do dia** agrupados por horário (empresa, carga, placa, situação, motivo de cancelamento), com os botões "Gerenciar na semana" (`?semana=…&dia=…`) e "Agendar neste dia". Os dados da janela já vêm na consulta do mês, então ela abre sem nova ida ao Supabase. Os filtros são mantidos ao alternar Semana/Mês. Se a consulta passar de 1.000 linhas (limite do Supabase), a tela avisa. |
 | `/admin?semana=AAAA-MM-DD` | admin | quadro semanal (dom–sáb) por dia × horário; cartão clicável abre detalhes, troca de situação e cancelamento. Filtros de cliente/situação são feitos na tela, sem recarregar |
 | `/admin/clientes` | admin | abas Empresas / Usuários: cadastrar, editar, ativar/desativar; ao criar usuário, mostra as credenciais para copiar |
 | `/conta` | todos | dados do usuário + trocar senha (confere a senha atual) |

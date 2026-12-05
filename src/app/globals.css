@@ -55,6 +55,9 @@
   --color-aviso: #946f3f;
   --color-erro-bg: #fff1eb;
   --color-erro: #b4400f;
+  /* Cancelado (vermelho próprio, para não confundir com o laranja de "lotado") */
+  --color-cancelado-bg: #fdecec;
+  --color-cancelado: #b42318;
 
   /* Elevação */
   --shadow-sutil: 0 1px 2px 0 rgba(0, 30, 43, 0.04);
