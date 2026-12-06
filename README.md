@@ -51,7 +51,8 @@ npm run test:db
    (região: *South America (São Paulo)*).
 2. **SQL Editor** → cole e rode, **em ordem**, cada arquivo de `supabase/migrations/`
    (`0001_schema_inicial.sql`, `0002_permissoes.sql`, `0003_cancelamento_operacao.sql`,
-   `0004_cadastro_clientes.sql`, `0005_dados_entrega.sql`, `0006_tipos_veiculo.sql`, …).
+   `0004_cadastro_clientes.sql`, `0005_dados_entrega.sql`, `0006_tipos_veiculo.sql`, `0007_anexos.sql`, …).
+   A 0007 cria também o bucket privado `notas-fiscais` no Storage.
 3. **Authentication → Sign In / Providers** → desative **"Allow new users to sign up"**
    (os acessos são criados pela operação, não por autocadastro).
 4. **Authentication → Users → Add user** → crie (marcando *Auto Confirm User*):

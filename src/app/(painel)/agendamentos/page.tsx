@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatarData, formatarHora, hojeNoFuso, resumoEntrega } from "@/lib/formatos";
 import { SituacaoBadge } from "@/components/SituacaoBadge";
 import { BotaoCancelar } from "@/components/BotaoCancelar";
+import { BotaoNotasFiscais } from "@/components/NotasFiscais";
 import type { Agendamento } from "@/lib/tipos";
 
 type Linha = Agendamento & {
@@ -24,7 +25,9 @@ export default async function MeusAgendamentos({ searchParams }: PageProps<"/age
   const historico = ver === "anteriores";
 
   // A RLS garante que só voltam agendamentos da empresa do usuário (RF-04).
-  let consulta = supabase.from("agendamentos").select("*, prazo_cliente, dentro_do_prazo, cancelado_pela_operacao");
+  let consulta = supabase
+    .from("agendamentos")
+    .select("*, prazo_cliente, dentro_do_prazo, cancelado_pela_operacao, anexos:anexos_agendamento(id, nome_original, tipo, tamanho_bytes)");
   consulta = historico
     ? consulta.lt("data", hoje).order("data", { ascending: false })
     : consulta.gte("data", hoje).order("data");
@@ -81,6 +84,16 @@ export default async function MeusAgendamentos({ searchParams }: PageProps<"/age
                 <p className="truncate font-medium">{a.identificacao_carga}</p>
                 <p className="truncate text-steel">{resumoEntrega(a) || "—"}</p>
                 {a.transportadora && <p className="truncate text-xs text-steel">Transportadora: {a.transportadora}</p>}
+                <div className="mt-1">
+                  {/* Notas fiscais: baixar sempre; adicionar/remover até o prazo (o banco confere) */}
+                  <BotaoNotasFiscais
+                    agendamentoId={a.id}
+                    codigo={a.codigo}
+                    empresaId={a.empresa_id}
+                    anexos={a.anexos ?? []}
+                    podeAlterar={ativo && dentroDoPrazo}
+                  />
+                </div>
               </div>
               <SituacaoBadge situacao={a.situacao} />
               <div className="w-44 text-right text-xs text-steel">

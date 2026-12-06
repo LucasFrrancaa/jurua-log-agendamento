@@ -179,7 +179,8 @@ jurua-log-agendamento/
 │   │   ├── 0003_cancelamento_operacao.sql ← motivo obrigatório p/ admin + cancelado_pela_operacao
 │   │   ├── 0004_cadastro_clientes.sql     ← funções de cadastro de empresas/usuários
 │   │   ├── 0005_dados_entrega.sql         ← peso, transportadora, temperatura; tipo de veículo validado; placa descontinuada
-│   │   └── 0006_tipos_veiculo.sql         ← tipos reduzidos a Caminhão, Container e Carreta (nomes antigos viram Caminhão)
+│   │   ├── 0006_tipos_veiculo.sql         ← tipos reduzidos a Caminhão, Container e Carreta (nomes antigos viram Caminhão)
+│   │   └── 0007_anexos.sql                ← notas fiscais: bucket privado, regras de acesso aos arquivos, tabela e funções
 │   ├── seed.sql                      ← dados de demonstração (empresas/usuários)
 │   └── tests/regras.test.mjs         ← testes das regras (npm run test:db)
 │
@@ -189,6 +190,9 @@ jurua-log-agendamento/
 │   │   ├── supabase/server.ts        ← cria o cliente Supabase no servidor (com cookies)
 │   │   ├── supabase/config.ts        ← lê as variáveis de ambiente
 │   │   ├── supabase/admin.ts         ← cliente com a CHAVE SECRETA (server-only; só cria logins)
+│   │   ├── supabase/navegador.ts     ← cliente do NAVEGADOR (envio de arquivos direto ao Storage)
+│   │   ├── anexos.ts                 ← regras dos anexos (PDF/XML, 10 MB, até 10) — iguais às do banco
+│   │   ├── acoes-anexos.ts           ← Server Actions: link de download, adicionar e remover notas
 │   │   ├── sessao.ts                 ← obterSessao / exigirSessao / exigirAdmin
 │   │   ├── tipos.ts                  ← tipos TypeScript (Agendamento, Perfil, …)
 │   │   └── formatos.ts               ← rótulos de situação, formatação de data/hora
@@ -197,6 +201,8 @@ jurua-log-agendamento/
 │   │   ├── BotaoCancelar.tsx         ← botão de cancelar + janela de confirmação
 │   │   ├── Modal.tsx                 ← janela reutilizável (<dialog>)
 │   │   ├── SeletorData.tsx           ← calendário próprio pt-BR (dd/mm/aaaa, dom–sáb); substitui o <input type="date"> nativo
+│   │   ├── EnvioNotas.tsx            ← envio de vários PDF/XML ao Storage, com status por arquivo
+│   │   ├── NotasFiscais.tsx          ← lista de notas (baixar; adicionar/remover conforme o prazo) + versões compactas
 │   │   └── Logo.tsx                  ← marca JURUÁ LOG
 │   └── app/                          ← rotas (cada pasta = uma URL)
 │       ├── layout.tsx                ← HTML base, fonte, título
@@ -368,6 +374,7 @@ Todas em [supabase/migrations/0001_schema_inicial.sql](../supabase/migrations/00
 | `prazo_cliente(a)` · `dentro_do_prazo(a)` | **Campos calculados.** A tela pede `select("*, prazo_cliente, dentro_do_prazo")` e recebe o prazo já calculado pelo banco. |
 | `criar_empresa` · `atualizar_empresa` · `atualizar_usuario` · `listar_usuarios` | **Só admin** (0004). Cadastro de empresas (CNPJ validado e formatado; CNPJ antigo inalterado é mantido) e vínculo/ativação de usuários. `listar_usuarios` traz e-mail e último acesso de `auth.users`. O admin não pode desativar a si mesmo. |
 | `criar_agendamento` / `editar_agendamento` (recriadas na 0005) | Ganharam `p_peso_toneladas` (0,01–100), `p_transportadora` (até 150) e `p_temperatura` (`seco`, `resfriado`, `congelado`, `resfriado_congelado`); o tipo de veículo é validado contra a lista **Caminhão, Container e Carreta** (0006). Nomes antigos (Truck, Toco, VUC, Van / utilitário) são convertidos para "Caminhão" por um gatilho ao gravar, para versões antigas do app não quebrarem. Os parâmetros novos são **opcionais no banco** e `p_placa` segue aceito, para a versão anterior do app continuar funcionando durante a publicação; a obrigatoriedade é exigida pela tela e, depois, pelo banco numa migração posterior. |
+| `criar_agendamento(..., p_anexos)` · `adicionar_anexos` · `remover_anexo` (0007) | **Notas fiscais (PDF/XML).** Os arquivos ficam no bucket **privado** `notas-fiscais` do Storage, em `<empresa_id>/<uuid>.<pdf|xml>`; o navegador envia direto ao Storage (as regras de acesso de `storage.objects` só deixam cada empresa ler/gravar a própria pasta; o admin, todas). `criar_agendamento` recebe a lista e vincula os arquivos **na mesma transação** (confere no Storage que o arquivo existe, é da pasta da empresa, foi enviado por quem está agendando e não está vinculado a outro). 1 a 10 por agendamento; tipo e tamanho (10 MB) barrados pelo próprio bucket. Cliente adiciona/remove até o prazo; admin sempre; nunca abaixo de 1. Arquivo vinculado não pode ser apagado direto do Storage — `remover_anexo` desvincula e devolve o caminho para o app apagar. `p_anexos` é opcional no banco por compatibilidade (o formulário exige). |
 | `minha_empresa()` (alterada na 0004) | Passa a ignorar empresas **inativas**: desativar uma empresa bloqueia todos os usuários dela. |
 | `cancelado_pela_operacao(a)` | **Campo calculado** (0003). Diz ao cliente se quem cancelou foi a operação. É `security definer` porque precisa ler o perfil do admin, que a RLS esconde do cliente, e devolve só verdadeiro/falso. |
 

@@ -40,6 +40,7 @@ export type Agendamento = {
   motivo_cancelamento: string | null;
   criado_em: string;
   empresa?: { nome: string } | null;
+  anexos?: Anexo[];
 };
 
 /** Linha usada na visão mensal: totais do calendário + o que a janela do dia exibe. */
@@ -60,6 +61,15 @@ export type AgendamentoResumo = Pick<
 > & {
   cancelado_pela_operacao: boolean;
   empresa: { nome: string } | null;
+  anexos: Anexo[];
+};
+
+/** Linha de anexos_agendamento (migração 0007). */
+export type Anexo = {
+  id: string;
+  nome_original: string;
+  tipo: "pdf" | "xml";
+  tamanho_bytes: number | null;
 };
 
 export type Disponibilidade = {

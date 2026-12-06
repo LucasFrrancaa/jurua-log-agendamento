@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SituacaoBadge } from "@/components/SituacaoBadge";
 import { BotaoCancelar } from "@/components/BotaoCancelar";
+import { NotasFiscais } from "@/components/NotasFiscais";
 import { TEMPERATURAS, formatarData, formatarHora, formatarPeso, ocupaVaga, partesDoDia } from "@/lib/formatos";
 import type { Agendamento, Situacao } from "@/lib/tipos";
 import { SituacaoSelect } from "./SituacaoSelect";
@@ -171,7 +172,17 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, filtro
                                 </div>
                               </div>
                               <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-steel">
-                                <span>#{a.codigo}</span>
+                                <span className="flex items-center gap-1.5">
+                                  #{a.codigo}
+                                  {(a.anexos?.length ?? 0) > 0 && (
+                                    <span title={`${a.anexos!.length} nota(s) fiscal(is)`} className="inline-flex items-center gap-0.5">
+                                      <svg aria-hidden viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M21 12.5 12.6 21a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15.6 8.4" />
+                                      </svg>
+                                      {a.anexos!.length}
+                                    </span>
+                                  )}
+                                </span>
                                 <span className="truncate">
                                   {[formatarPeso(a.peso_toneladas), a.temperatura && TEMPERATURAS[a.temperatura]].filter(Boolean).join(" · ")}
                                 </span>
@@ -298,6 +309,12 @@ function DetalheAgendamento({ agendamento: a, fuso, aoFechar }: { agendamento: A
             ))}
           </ol>
         )}
+
+        {/* Notas fiscais: o admin baixa, adiciona e remove a qualquer momento */}
+        <section className="space-y-2">
+          <h3 className="sobrelinha">Notas fiscais</h3>
+          <NotasFiscais agendamentoId={a.id} empresaId={a.empresa_id} anexos={a.anexos ?? []} podeAlterar />
+        </section>
 
         <div className="flex items-center justify-between border-t border-hairline-soft pt-4">
           {ativo ? <BotaoCancelar id={a.id} codigo={a.codigo} pedirMotivo /> : <span />}

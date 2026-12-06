@@ -51,7 +51,7 @@ export default async function AgendaAdmin({ searchParams }: PageProps<"/admin">)
         // Totais + o que a janela do dia exibe (já vem junto: a janela abre na hora,
         // sem nova ida ao Supabase). Ainda bem mais leve que o "*" da semana.
         .select(
-          "id, codigo, data, hora, situacao, empresa_id, identificacao_carga, tipo_veiculo, peso_toneladas, transportadora, temperatura, motivo_cancelamento, cancelado_pela_operacao, empresa:empresas(nome)",
+          "id, codigo, data, hora, situacao, empresa_id, identificacao_carga, tipo_veiculo, peso_toneladas, transportadora, temperatura, motivo_cancelamento, cancelado_pela_operacao, empresa:empresas(nome), anexos:anexos_agendamento(id, nome_original, tipo, tamanho_bytes)",
           { count: "exact" },
         )
         .gte("data", grade[0])
@@ -112,7 +112,7 @@ export default async function AgendaAdmin({ searchParams }: PageProps<"/admin">)
   const [{ data: agendamentos, error }, [{ data: horarios }, { data: empresas }]] = await Promise.all([
     supabase
       .from("agendamentos")
-      .select("*, empresa:empresas(nome)")
+      .select("*, empresa:empresas(nome), anexos:anexos_agendamento(id, nome_original, tipo, tamanho_bytes)")
       .gte("data", inicio)
       .lte("data", fim)
       .order("hora")

@@ -35,6 +35,16 @@ export async function criarAgendamento(_: EstadoAcao, fd: FormData): Promise<Est
   if (faltando) return { erro: `Informe ${faltando[1]}.` };
   if (Number.isNaN(peso)) return { erro: "Peso estimado inválido. Use números, ex.: 12,5" };
 
+  // Notas fiscais já enviadas ao Storage pelo navegador (opcionais por enquanto).
+  // O banco confere cada uma (existe, é da empresa, foi enviada por este usuário).
+  let anexos: { caminho: string; nome: string }[] = [];
+  try {
+    const lista = JSON.parse(String(fd.get("anexos") ?? "[]"));
+    if (Array.isArray(lista)) anexos = lista.map((a) => ({ caminho: String(a.caminho), nome: String(a.nome) }));
+  } catch {
+    return { erro: "Lista de notas fiscais inválida. Recarregue a página." };
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("criar_agendamento", {
     p_data: texto(fd, "data"),
@@ -46,6 +56,8 @@ export async function criarAgendamento(_: EstadoAcao, fd: FormData): Promise<Est
     p_peso_toneladas: peso,
     p_transportadora: texto(fd, "transportadora"),
     p_temperatura: texto(fd, "temperatura"),
+    // Sem anexos → não envia (o banco aceita; quando virar obrigatório, mudar aqui e no banco).
+    ...(anexos.length ? { p_anexos: anexos } : {}),
   });
   if (error) return { erro: error.message };
 

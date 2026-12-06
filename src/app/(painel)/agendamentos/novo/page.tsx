@@ -40,6 +40,7 @@ export default async function NovoAgendamento({ searchParams }: PageProps<"/agen
           maximo={maximo}
           horarios={(horarios ?? []) as Disponibilidade[]}
           empresas={empresas}
+          empresaCliente={admin ? null : perfil.empresa_id}
         />
       )}
     </div>

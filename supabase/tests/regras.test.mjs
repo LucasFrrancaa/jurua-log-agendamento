@@ -18,6 +18,27 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon;
+
+  -- Simulação mínima do Supabase Storage (o que as migrações usam).
+  create schema storage;
+  create table storage.buckets (
+    id text primary key, name text, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text, owner_id text, metadata jsonb, created_at timestamptz default now(),
+    unique (bucket_id, name)
+  );
+  alter table storage.objects enable row level security;
+  -- Como no Supabase: pastas do caminho, sem o nome do arquivo.
+  create function storage.foldername(name text) returns text[] language sql immutable as
+    $$ select (string_to_array(name, '/'))[1 : array_length(string_to_array(name, '/'), 1) - 1] $$;
+  grant usage on schema storage to authenticated, anon;
+  grant select, insert, delete on storage.objects to authenticated;
+  grant execute on function storage.foldername(text) to authenticated;
+
   alter default privileges revoke execute on functions from public;
 `);
 for (const f of migracoes) {
@@ -287,6 +308,117 @@ r = await como(ADMIN, `select count(*)::int n from agendamentos where tipo_veicu
 ok(r.rows[0].n === 0, "nenhum agendamento ficou com tipo fora dos 3 (Truck do início dos testes virou Caminhão)");
 r = await como(CLI_A, `select normalizar_tipo_veiculo('Truck')`);
 ok(!!r.erro, "função interna normalizar_tipo_veiculo não é chamável pela API");
+
+// --- Anexos / notas fiscais (0007) ---
+const EMP_A = "10000000-0000-0000-0000-00000000000a";
+const EMP_B = "10000000-0000-0000-0000-00000000000b";
+const novoCaminho = (empresa, ext = "pdf") => `${empresa}/${crypto.randomUUID()}.${ext}`;
+// "Envia" um arquivo como o navegador faria (insert em storage.objects com a sessão do usuário)
+const enviar = (uid, caminho, tamanho = 2048) =>
+  como(uid, `insert into storage.objects (bucket_id, name, owner_id, metadata) values ('notas-fiscais', $1, $2, $3::jsonb) returning name`,
+    [caminho, uid, JSON.stringify({ size: tamanho, mimetype: "application/pdf" })]);
+const listaAnexos = (...caminhos) => JSON.stringify(caminhos.map((c, i) => ({ caminho: c, nome: `NF ${i + 1}.${c.split(".").pop()}` })));
+const dia10 = (await db.query(`select (${HOJE} + 10)::text d`)).rows[0].d;
+const criarComAnexos = (uid, hora, anexos, empresa = null) =>
+  como(uid, `select * from criar_agendamento(p_data => $1::date, p_hora => $2::time, p_identificacao_carga => 'NF anexos',
+    p_tipo_veiculo => 'Carreta', p_peso_toneladas => 8, p_transportadora => 'T', p_temperatura => 'seco',
+    p_empresa_id => $4::uuid, p_anexos => $3::jsonb)`, [dia10, hora, anexos, empresa]);
+
+r = { rows: (await db.query(`select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'notas-fiscais'`)).rows };
+ok(r.rows[0]?.public === false && Number(r.rows[0].file_size_limit) === 10485760 && r.rows[0].allowed_mime_types.includes("application/pdf"),
+  "bucket notas-fiscais: privado, 10 MB, só PDF/XML");
+
+// Regras de acesso aos arquivos
+const pdfA1 = novoCaminho(EMP_A), xmlA2 = novoCaminho(EMP_A, "xml"), pdfA3 = novoCaminho(EMP_A);
+r = await enviar(CLI_A, pdfA1);
+ok(!r.erro, "cliente A envia arquivo na pasta da própria empresa");
+await enviar(CLI_A, xmlA2); await enviar(CLI_A, pdfA3);
+r = await enviar(CLI_A, novoCaminho(EMP_B));
+ok(!!r.erro, "cliente A NÃO envia arquivo na pasta da empresa B");
+r = await como(CLI_B, `select count(*)::int n from storage.objects where name like $1`, [`${EMP_A}/%`]);
+ok(r.rows[0].n === 0, "cliente B não enxerga os arquivos da empresa A");
+r = await como(ADMIN, `select count(*)::int n from storage.objects where name like $1`, [`${EMP_A}/%`]);
+ok(r.rows[0].n === 3, "admin enxerga os arquivos da empresa A");
+
+// Criar com anexos
+r = await criarComAnexos(CLI_A, "10:00", listaAnexos(pdfA1, xmlA2));
+ok(!r.erro, "cliente A agenda com 2 notas fiscais (PDF + XML) " + (r.erro ?? ""));
+const agAnexos = r.rows?.[0]?.id;
+r = await como(CLI_A, `select nome_original, tipo, tamanho_bytes from anexos_agendamento where agendamento_id = $1 order by tipo`, [agAnexos]);
+ok(r.rows.length === 2 && r.rows[0].tipo === "pdf" && r.rows[1].tipo === "xml" && Number(r.rows[0].tamanho_bytes) === 2048,
+  "anexos vinculados com tipo e tamanho lidos do próprio Storage");
+r = await como(CLI_A, `select count(*)::int n from historico_agendamentos where agendamento_id = $1 and acao = 'anexo_adicionado'`, [agAnexos]);
+ok(r.rows[0].n === 2, "histórico registra cada documento adicionado");
+r = await como(CLI_B, `select count(*)::int n from anexos_agendamento where agendamento_id = $1`, [agAnexos]);
+ok(r.rows[0].n === 0, "cliente B não enxerga os anexos do agendamento de A");
+
+const antes = (await db.query(`select count(*)::int n from agendamentos`)).rows[0].n;
+r = await criarComAnexos(CLI_A, "11:00", "[]");
+ok(r.erro?.includes("pelo menos uma nota fiscal"), "lista de anexos vazia é recusada");
+r = await criarComAnexos(CLI_A, "11:00", listaAnexos(pdfA1));
+ok(r.erro?.includes("já está vinculado"), "documento já vinculado a outro agendamento é recusado");
+ok((await db.query(`select count(*)::int n from agendamentos`)).rows[0].n === antes, "agendamento com anexo inválido NÃO é gravado (tudo ou nada)");
+r = await criarComAnexos(CLI_A, "11:00", listaAnexos(novoCaminho(EMP_A)));
+ok(r.erro?.includes("não encontrado"), "documento que não foi enviado ao Storage é recusado");
+r = await criarComAnexos(CLI_A, "11:00", JSON.stringify([{ caminho: "../../etc/passwd", nome: "x" }]));
+ok(r.erro?.includes("Documento inválido"), "caminho fora do padrão é recusado");
+const pdfAdmin = novoCaminho(EMP_A);
+await enviar(ADMIN, pdfAdmin);
+r = await criarComAnexos(CLI_A, "11:00", listaAnexos(pdfAdmin));
+ok(r.erro?.includes("Documento inválido"), "cliente não usa arquivo enviado por outra pessoa");
+r = await criarComAnexos(ADMIN, "11:00", listaAnexos(pdfAdmin), EMP_A);
+ok(!r.erro, "admin agenda em nome da empresa A com arquivo que ele enviou na pasta de A");
+const pdfB = novoCaminho(EMP_B);
+await enviar(CLI_B, pdfB);
+r = await criarComAnexos(CLI_A, "14:00", listaAnexos(pdfB));
+ok(!!r.erro, "cliente A não usa arquivo da pasta da empresa B");
+const onze = Array.from({ length: 11 }, () => novoCaminho(EMP_A));
+for (const c of onze) await enviar(CLI_A, c);
+r = await criarComAnexos(CLI_A, "14:00", listaAnexos(...onze));
+ok(r.erro?.includes("Limite de 10"), "mais de 10 documentos é recusado");
+r = await como(CLI_A, `select * from criar_agendamento($1::date, '14:00', 'NF sem anexo (app antigo)', 'Carreta', null, null)`, [dia10]);
+ok(!r.erro, "compatibilidade: versão anterior do app (sem p_anexos) continua agendando");
+
+// Adicionar / remover depois
+r = await como(CLI_A, `select adicionar_anexos($1, $2::jsonb) n`, [agAnexos, listaAnexos(pdfA3)]);
+ok(!r.erro && r.rows[0].n === 1, "cliente adiciona documento depois de agendar (dentro do prazo)");
+r = await como(CLI_B, `select adicionar_anexos($1, $2::jsonb)`, [agAnexos, listaAnexos(pdfB)]);
+ok(r.erro?.includes("não encontrado"), "cliente B não adiciona documento no agendamento de A");
+const [doc1, doc2, doc3] = (await db.query(`select id, caminho from anexos_agendamento where agendamento_id = $1 order by enviado_em, caminho`, [agAnexos])).rows;
+r = await como(CLI_A, `delete from storage.objects where name = $1 returning name`, [doc1.caminho]);
+ok(!r.erro && r.rows.length === 0, "arquivo VINCULADO não pode ser apagado direto do Storage");
+r = await como(CLI_B, `select remover_anexo($1)`, [doc1.id]);
+ok(r.erro?.includes("não encontrado"), "cliente B não remove documento de A");
+r = await como(CLI_A, `select remover_anexo($1) caminho`, [doc1.id]);
+ok(!r.erro && r.rows[0].caminho === doc1.caminho, "cliente remove documento (devolve o caminho para apagar o arquivo)");
+r = await como(CLI_A, `delete from storage.objects where name = $1 returning name`, [doc1.caminho]);
+ok(r.rows?.length === 1, "depois de desvinculado, o arquivo pode ser apagado do Storage");
+await como(CLI_A, `select remover_anexo($1)`, [doc2.id]);
+r = await como(CLI_A, `select remover_anexo($1)`, [doc3.id]);
+ok(r.erro?.includes("pelo menos uma nota fiscal"), "não remove o último documento");
+r = await como(CLI_A, `select count(*)::int n from historico_agendamentos where agendamento_id = $1 and acao = 'anexo_removido'`, [agAnexos]);
+ok(r.rows[0].n === 2, "histórico registra os documentos removidos");
+
+// Prazo: depois das 16h do dia anterior, só o admin altera
+const pdfP = novoCaminho(EMP_A), pdfP2 = novoCaminho(EMP_A);
+await enviar(CLI_A, pdfP); await enviar(CLI_A, pdfP2);
+r = await como(CLI_A, `select * from criar_agendamento(p_data => $1::date, p_hora => '11:00', p_identificacao_carga => 'NF prazo',
+  p_tipo_veiculo => 'Carreta', p_peso_toneladas => 3, p_transportadora => 'T', p_temperatura => 'seco', p_anexos => $2::jsonb)`, [dia.amanha, listaAnexos(pdfP)]);
+const agPrazo = r.rows?.[0]?.id;
+ok(!!agPrazo, "agendamento para amanhã com anexo " + (r.erro ?? ""));
+await db.exec(`update parametros set hora_corte = '00:00'`);
+r = await como(CLI_A, `select adicionar_anexos($1, $2::jsonb)`, [agPrazo, listaAnexos(pdfP2)]);
+ok(r.erro?.includes("prazo para alterar documentos"), "após o prazo, cliente não adiciona documento");
+r = await como(ADMIN, `select adicionar_anexos($1, $2::jsonb) n`, [agPrazo, listaAnexos(pdfP2)]);
+ok(r.erro?.includes("Documento inválido"), "admin não vincula arquivo enviado pelo cliente (só quem enviou vincula)");
+const pdfAdm2 = novoCaminho(EMP_A);
+await enviar(ADMIN, pdfAdm2);
+r = await como(ADMIN, `select adicionar_anexos($1, $2::jsonb) n`, [agPrazo, listaAnexos(pdfAdm2)]);
+ok(!r.erro, "após o prazo, admin ainda adiciona (arquivo enviado por ele) " + (r.erro ?? ""));
+await db.exec(`update parametros set hora_corte = '16:00'`);
+
+r = await como(CLI_A, `select vincular_anexos(a, '[]'::jsonb) from agendamentos a limit 1`);
+ok(!!r.erro, "função interna vincular_anexos não é chamável pela API");
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\nTodos os testes passaram.");
 process.exit(falhas ? 1 : 0);

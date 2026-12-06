@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { criarAgendamento } from "../actions";
 import { TEMPERATURAS, TIPOS_VEICULO, formatarData, formatarHora } from "@/lib/formatos";
 import { SeletorData } from "@/components/SeletorData";
+import { EnvioNotas } from "@/components/EnvioNotas";
+import { MAX_ANEXOS, type AnexoEnviado } from "@/lib/anexos";
 import type { Disponibilidade } from "@/lib/tipos";
 
 type Props = {
@@ -13,12 +15,18 @@ type Props = {
   maximo: string;
   horarios: Disponibilidade[];
   empresas: { id: string; nome: string }[] | null; // só para admin
+  /** Empresa do cliente logado (pasta dos anexos). Admin: null (escolhe no formulário). */
+  empresaCliente: string | null;
 };
 
-export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }: Props) {
+export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas, empresaCliente }: Props) {
   const router = useRouter();
   const [estado, acao, enviando] = useActionState(criarAgendamento, {});
   const [hora, setHora] = useState<string | null>(null);
+  const [empresaAdmin, setEmpresaAdmin] = useState("");
+  const [anexos, setAnexos] = useState<AnexoEnviado[]>([]);
+  const [enviandoNotas, setEnviandoNotas] = useState(false);
+  const empresaDosAnexos = empresas ? empresaAdmin || null : empresaCliente;
 
   function trocarData(nova: string) {
     if (!nova) return;
@@ -38,6 +46,7 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
       className="space-y-5"
     >
       <input type="hidden" name="data" value={data} />
+      <input type="hidden" name="anexos" value={JSON.stringify(anexos)} />
 
       <section className="cartao space-y-5 p-6">
         <h2 className="flex items-center gap-2 text-lg font-medium"><span className="flex size-6 items-center justify-center rounded-full bg-teal-deep text-xs font-semibold text-brand">1</span>Data e horário</h2>
@@ -93,7 +102,7 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
         {empresas && (
           <div>
             <label htmlFor="empresa_id" className="rotulo">Empresa (agendar em nome de)</label>
-            <select id="empresa_id" name="empresa_id" required className="campo" defaultValue="">
+            <select id="empresa_id" name="empresa_id" required className="campo" value={empresaAdmin} onChange={(e) => setEmpresaAdmin(e.target.value)}>
               <option value="" disabled>Selecione…</option>
               {empresas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
             </select>
@@ -146,12 +155,26 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
         </div>
       </section>
 
+      <section className="cartao space-y-4 p-6">
+        <div>
+          <h2 className="flex items-center gap-2 text-lg font-medium">
+            <span className="flex size-6 items-center justify-center rounded-full bg-teal-deep text-xs font-semibold text-brand">3</span>
+            Notas fiscais
+            <span className="text-sm font-normal text-steel">(opcional)</span>
+          </h2>
+          <p className="mt-1 text-sm text-steel">Anexe os arquivos XML e/ou PDF das notas desta entrega.</p>
+        </div>
+        {/* key: se o admin trocar a empresa, recomeça (os arquivos vão para a pasta da empresa) */}
+        <EnvioNotas key={empresaDosAnexos ?? "sem-empresa"} empresaId={empresaDosAnexos} vagas={MAX_ANEXOS} aoMudar={setAnexos} aoMudarEnviando={setEnviandoNotas} />
+      </section>
+
       {estado.erro && (
         <p role="alert" className="rounded-lg bg-erro-bg px-4 py-3 text-sm text-erro">{estado.erro}</p>
       )}
 
-      <div className="flex justify-end">
-        <button type="submit" disabled={enviando || !hora} className="botao h-11 px-7">
+      <div className="flex items-center justify-end gap-3">
+        {enviandoNotas && <span className="text-sm text-steel">Aguardando o envio das notas…</span>}
+        <button type="submit" disabled={enviando || !hora || enviandoNotas} className="botao h-11 px-7">
           {enviando ? "Agendando…" : "Confirmar agendamento"}
         </button>
       </div>
