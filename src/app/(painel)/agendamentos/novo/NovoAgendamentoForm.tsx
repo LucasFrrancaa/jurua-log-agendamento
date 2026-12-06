@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarAgendamento } from "../actions";
-import { formatarData, formatarHora } from "@/lib/formatos";
+import { TEMPERATURAS, TIPOS_VEICULO, formatarData, formatarHora } from "@/lib/formatos";
 import { SeletorData } from "@/components/SeletorData";
 import type { Disponibilidade } from "@/lib/tipos";
 
@@ -27,7 +27,16 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
   }
 
   return (
-    <form action={acao} className="space-y-5">
+    <form
+      // Envio manual (em vez de action={acao}): o React não limpa os campos
+      // quando o banco recusa (ex.: horário lotou), e o cliente não perde o que digitou.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => acao(fd));
+      }}
+      className="space-y-5"
+    >
       <input type="hidden" name="data" value={data} />
 
       <section className="cartao space-y-5 p-6">
@@ -95,21 +104,40 @@ export function NovoAgendamentoForm({ data, minimo, maximo, horarios, empresas }
           <label htmlFor="identificacao_carga" className="rotulo">Identificação da carga *</label>
           <input id="identificacao_carga" name="identificacao_carga" required maxLength={200} className="campo" placeholder="Ex.: NF 12345, pedido, referência" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="transportadora" className="rotulo">Transportadora *</label>
+          <input id="transportadora" name="transportadora" required maxLength={150} autoComplete="organization" className="campo" placeholder="Nome da transportadora responsável" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="tipo_veiculo" className="rotulo">Tipo de veículo</label>
-            <select id="tipo_veiculo" name="tipo_veiculo" className="campo" defaultValue="">
-              <option value="">—</option>
-              <option>Carreta</option>
-              <option>Truck</option>
-              <option>Toco</option>
-              <option>VUC</option>
-              <option>Van / utilitário</option>
+            <label htmlFor="tipo_veiculo" className="rotulo">Tipo de veículo *</label>
+            <select id="tipo_veiculo" name="tipo_veiculo" required className="campo" defaultValue="">
+              <option value="" disabled>Selecione…</option>
+              {TIPOS_VEICULO.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="placa" className="rotulo">Placa</label>
-            <input id="placa" name="placa" maxLength={8} className="campo font-mono uppercase" placeholder="ABC1D23" />
+            <label htmlFor="peso_toneladas" className="rotulo">Peso estimado *</label>
+            <div className="relative">
+              <input
+                id="peso_toneladas"
+                name="peso_toneladas"
+                required
+                inputMode="decimal"
+                pattern="\d{1,3}([.,]\d{1,2})?"
+                title="Em toneladas, com até 2 casas decimais. Ex.: 12,5"
+                className="campo pr-14"
+                placeholder="Ex.: 12,5"
+              />
+              <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-steel">ton</span>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="temperatura" className="rotulo">Temperatura *</label>
+            <select id="temperatura" name="temperatura" required className="campo" defaultValue="">
+              <option value="" disabled>Selecione…</option>
+              {Object.entries(TEMPERATURAS).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
+            </select>
           </div>
         </div>
         <div>

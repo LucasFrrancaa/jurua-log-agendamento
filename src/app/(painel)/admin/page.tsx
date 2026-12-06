@@ -51,7 +51,7 @@ export default async function AgendaAdmin({ searchParams }: PageProps<"/admin">)
         // Totais + o que a janela do dia exibe (já vem junto: a janela abre na hora,
         // sem nova ida ao Supabase). Ainda bem mais leve que o "*" da semana.
         .select(
-          "id, codigo, data, hora, situacao, empresa_id, identificacao_carga, tipo_veiculo, placa, motivo_cancelamento, cancelado_pela_operacao, empresa:empresas(nome)",
+          "id, codigo, data, hora, situacao, empresa_id, identificacao_carga, tipo_veiculo, peso_toneladas, transportadora, temperatura, motivo_cancelamento, cancelado_pela_operacao, empresa:empresas(nome)",
           { count: "exact" },
         )
         .gte("data", grade[0])

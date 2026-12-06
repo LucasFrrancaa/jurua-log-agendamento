@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Modal } from "@/components/Modal";
 import { SituacaoBadge } from "@/components/SituacaoBadge";
-import { fimDoMes, formatarData, formatarHora, ocupaVaga } from "@/lib/formatos";
+import { fimDoMes, formatarData, formatarHora, ocupaVaga, resumoEntrega } from "@/lib/formatos";
 import type { AgendamentoResumo, Situacao } from "@/lib/tipos";
 import type { Horario } from "./AgendaSemanal";
 import { passaNosFiltros, type Filtros } from "./FiltrosAgenda";
@@ -352,14 +352,9 @@ function DetalheDoDia({
                           <p className="truncate text-sm text-slate">{a.identificacao_carga}</p>
                           <p className="text-xs text-steel">
                             #{a.codigo}
-                            {a.tipo_veiculo && ` · ${a.tipo_veiculo}`}
-                            {a.placa && (
-                              <>
-                                {" · "}
-                                <span className="font-mono">{a.placa}</span>
-                              </>
-                            )}
+                            {resumoEntrega(a) && ` · ${resumoEntrega(a)}`}
                           </p>
+                          {a.transportadora && <p className="truncate text-xs text-steel">Transportadora: {a.transportadora}</p>}
                           {a.situacao === "cancelado" && a.motivo_cancelamento && (
                             <p className="mt-1 text-xs text-erro">
                               {a.cancelado_pela_operacao ? "Cancelado pela operação" : "Cancelado pelo cliente"}: {a.motivo_cancelamento}

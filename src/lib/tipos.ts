@@ -8,6 +8,8 @@ export type Situacao =
   | "nao_realizado"
   | "cancelado";
 
+export type Temperatura = "seco" | "resfriado" | "congelado" | "resfriado_congelado";
+
 export type Perfil = {
   id: string;
   nome: string;
@@ -26,7 +28,10 @@ export type Agendamento = {
   situacao: Situacao;
   identificacao_carga: string;
   tipo_veiculo: string | null;
-  placa: string | null;
+  placa: string | null; // descontinuado na 0005 (só registros antigos)
+  peso_toneladas: number | null;
+  transportadora: string | null;
+  temperatura: Temperatura | null;
   observacoes: string | null;
   chegada_em: string | null;
   inicio_atendimento_em: string | null;
@@ -40,7 +45,18 @@ export type Agendamento = {
 /** Linha usada na visão mensal: totais do calendário + o que a janela do dia exibe. */
 export type AgendamentoResumo = Pick<
   Agendamento,
-  "id" | "codigo" | "data" | "hora" | "situacao" | "empresa_id" | "identificacao_carga" | "tipo_veiculo" | "placa" | "motivo_cancelamento"
+  | "id"
+  | "codigo"
+  | "data"
+  | "hora"
+  | "situacao"
+  | "empresa_id"
+  | "identificacao_carga"
+  | "tipo_veiculo"
+  | "peso_toneladas"
+  | "transportadora"
+  | "temperatura"
+  | "motivo_cancelamento"
 > & {
   cancelado_pela_operacao: boolean;
   empresa: { nome: string } | null;

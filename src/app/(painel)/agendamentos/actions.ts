@@ -13,16 +13,39 @@ import type { EstadoAcao, Situacao } from "@/lib/tipos";
 
 const texto = (fd: FormData, campo: string) => String(fd.get(campo) ?? "").trim() || null;
 
+/** "12,5" / "12.5" → 12.5; vazio ou inválido → null. */
+function lerPeso(v: string | null) {
+  if (!v) return null;
+  const n = Number(v.replace(",", "."));
+  return Number.isFinite(n) ? n : NaN;
+}
+
 export async function criarAgendamento(_: EstadoAcao, fd: FormData): Promise<EstadoAcao> {
+  // Todos os dados da entrega são obrigatórios. O banco também valida a lista
+  // de veículos, a faixa de peso e a temperatura (migração 0005).
+  const peso = lerPeso(texto(fd, "peso_toneladas"));
+  const obrigatorios: [string | null | number, string][] = [
+    [texto(fd, "identificacao_carga"), "a identificação da carga"],
+    [texto(fd, "transportadora"), "a transportadora"],
+    [texto(fd, "tipo_veiculo"), "o tipo de veículo"],
+    [peso, "o peso estimado"],
+    [texto(fd, "temperatura"), "a temperatura"],
+  ];
+  const faltando = obrigatorios.find(([v]) => v === null || v === "");
+  if (faltando) return { erro: `Informe ${faltando[1]}.` };
+  if (Number.isNaN(peso)) return { erro: "Peso estimado inválido. Use números, ex.: 12,5" };
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("criar_agendamento", {
     p_data: texto(fd, "data"),
     p_hora: texto(fd, "hora"),
     p_identificacao_carga: texto(fd, "identificacao_carga"),
     p_tipo_veiculo: texto(fd, "tipo_veiculo"),
-    p_placa: texto(fd, "placa"),
     p_observacoes: texto(fd, "observacoes"),
     p_empresa_id: texto(fd, "empresa_id"),
+    p_peso_toneladas: peso,
+    p_transportadora: texto(fd, "transportadora"),
+    p_temperatura: texto(fd, "temperatura"),
   });
   if (error) return { erro: error.message };
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SituacaoBadge } from "@/components/SituacaoBadge";
 import { BotaoCancelar } from "@/components/BotaoCancelar";
-import { formatarData, formatarHora, ocupaVaga, partesDoDia } from "@/lib/formatos";
+import { TEMPERATURAS, formatarData, formatarHora, formatarPeso, ocupaVaga, partesDoDia } from "@/lib/formatos";
 import type { Agendamento, Situacao } from "@/lib/tipos";
 import { SituacaoSelect } from "./SituacaoSelect";
 import { passaNosFiltros, type Filtros } from "./FiltrosAgenda";
@@ -172,7 +172,9 @@ export function AgendaSemanal({ dias, hoje, fuso, horarios, agendamentos, filtro
                               </div>
                               <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-steel">
                                 <span>#{a.codigo}</span>
-                                {a.placa && <span className="truncate font-mono">{a.placa}</span>}
+                                <span className="truncate">
+                                  {[formatarPeso(a.peso_toneladas), a.temperatura && TEMPERATURAS[a.temperatura]].filter(Boolean).join(" · ")}
+                                </span>
                               </div>
                             </button>
                           ))}
@@ -225,8 +227,10 @@ function DetalheAgendamento({ agendamento: a, fuso, aoFechar }: { agendamento: A
     ["Data e horário", `${formatarData(a.data)} · ${formatarHora(a.hora)}`],
     ["Cliente", a.empresa?.nome ?? "—"],
     ["Identificação da carga", a.identificacao_carga],
+    ["Transportadora", a.transportadora ?? "—"],
     ["Tipo de veículo", a.tipo_veiculo ?? "—"],
-    ["Placa", a.placa ? <span className="font-mono">{a.placa}</span> : "—"],
+    ["Peso estimado", formatarPeso(a.peso_toneladas) ?? "—"],
+    ["Temperatura", a.temperatura ? TEMPERATURAS[a.temperatura] : "—"],
     ["Criado em", quando(a.criado_em)],
   ];
   const eventos: [string, string | null][] = [

@@ -228,5 +228,65 @@ ok(r.erro?.includes("Apenas administradores"), "cliente não lista usuários");
 r = await como(CLI_A, `select cnpj_normalizado('11222333000181')`);
 ok(!!r.erro, "função interna cnpj_normalizado não é chamável pela API");
 
+// --- Dados da entrega (0005) ---
+const dia8 = (await db.query(`select (${HOJE} + 8)::text d`)).rows[0].d;
+const criarCompleto = (uid, hora, { tipo = "Container", peso = 12.5, transp = "  Transportes Rápido Ltda  ", temp = "resfriado" } = {}) =>
+  como(uid, `select * from criar_agendamento(p_data => $1::date, p_hora => $2::time, p_identificacao_carga => 'NF 555',
+    p_tipo_veiculo => $3, p_peso_toneladas => $4::numeric, p_transportadora => $5, p_temperatura => $6::temperatura_carga)`,
+    [dia8, hora, tipo, peso, transp, temp]);
+r = await criarCompleto(CLI_A, "10:00");
+ok(!r.erro && r.rows[0].tipo_veiculo === "Container" && Number(r.rows[0].peso_toneladas) === 12.5
+  && r.rows[0].transportadora === "Transportes Rápido Ltda" && r.rows[0].temperatura === "resfriado" && r.rows[0].placa === null,
+  "agendamento com os dados novos (Container, 12,5 t, transportadora sem espaços, resfriado, sem placa) " + (r.erro ?? ""));
+const idNovo = r.rows?.[0]?.id;
+r = await criarCompleto(CLI_A, "11:00", { tipo: "Bicicleta" });
+ok(r.erro?.includes("Tipo de veículo inválido"), "tipo de veículo fora da lista é recusado");
+r = await criarCompleto(CLI_A, "11:00", { peso: 0 });
+ok(r.erro?.includes("entre 0,01 e 100"), "peso zero é recusado");
+r = await criarCompleto(CLI_A, "11:00", { peso: 150 });
+ok(r.erro?.includes("entre 0,01 e 100"), "peso acima de 100 t é recusado");
+r = await criarCompleto(CLI_A, "11:00", { temp: "quente" });
+ok(!!r.erro, "temperatura fora da lista é recusada → " + r.erro);
+r = await criarCompleto(CLI_A, "11:00", { transp: "x".repeat(151) });
+ok(r.erro?.includes("muito longo"), "transportadora com mais de 150 caracteres é recusada");
+r = await criarCompleto(CLI_A, "11:00", { temp: "resfriado_congelado", tipo: "Caminhão", peso: 0.01 });
+ok(!r.erro && r.rows[0].temperatura === "resfriado_congelado" && r.rows[0].tipo_veiculo === "Caminhão", "limites aceitos: 0,01 t, Caminhão, resfriado/congelado");
+// Compatibilidade: chamada no formato ANTIGO (a versão publicada) continua funcionando
+r = await como(CLI_A, `select * from criar_agendamento($1::date, '14:00', 'NF formato antigo', 'Truck', 'abc1d23', null)`, [dia8]);
+ok(!r.erro && r.rows[0].placa === "ABC1D23" && r.rows[0].peso_toneladas === null && r.rows[0].tipo_veiculo === "Caminhão",
+  "chamada no formato antigo (com placa e \"Truck\") continua funcionando e grava \"Caminhão\" " + (r.erro ?? ""));
+// editar sem os campos novos mantém os valores
+r = await como(CLI_A, `select * from editar_agendamento($1, $2::date, '10:00', 'NF 555 editada')`, [idNovo, dia8]);
+ok(!r.erro && Number(r.rows[0].peso_toneladas) === 12.5 && r.rows[0].transportadora === "Transportes Rápido Ltda" && r.rows[0].temperatura === "resfriado",
+  "editar no formato antigo não apaga peso/transportadora/temperatura");
+r = await como(CLI_A, `select * from editar_agendamento(p_id => $1, p_data => $2::date, p_hora => '10:00', p_identificacao_carga => 'NF 555',
+  p_tipo_veiculo => 'Carreta', p_peso_toneladas => 30, p_temperatura => 'congelado')`, [idNovo, dia8]);
+ok(!r.erro && r.rows[0].tipo_veiculo === "Carreta" && Number(r.rows[0].peso_toneladas) === 30 && r.rows[0].temperatura === "congelado", "editar com os campos novos atualiza");
+r = await como(CLI_A, `select validar_dados_entrega('Carreta', 1, 'x')`);
+ok(!!r.erro, "função interna validar_dados_entrega não é chamável pela API");
+r = await como(CLI_A, `select acao, dados_novos->>'temperatura' t from historico_agendamentos where agendamento_id = $1 order by id desc limit 1`, [idNovo]);
+ok(r.rows[0]?.t === "congelado", "histórico registra os campos novos");
+
+// --- Tipos de veículo: só Caminhão, Container e Carreta (0006) ---
+const dia9 = (await db.query(`select (${HOJE} + 9)::text d`)).rows[0].d;
+const criarTipo = (tipo, hora) => como(CLI_A, `select tipo_veiculo from criar_agendamento(p_data => $1::date, p_hora => $2::time,
+  p_identificacao_carga => 'NF tipo', p_tipo_veiculo => $3, p_peso_toneladas => 5, p_transportadora => 'T', p_temperatura => 'seco')`, [dia9, hora, tipo]);
+r = await criarTipo("Caminhão", "10:00");
+ok(!r.erro && r.rows[0].tipo_veiculo === "Caminhão", "Caminhão é aceito");
+r = await criarTipo("Container", "10:00");
+ok(!r.erro && r.rows[0].tipo_veiculo === "Container", "Container é aceito");
+r = await criarTipo("Carreta", "11:00");
+ok(!r.erro && r.rows[0].tipo_veiculo === "Carreta", "Carreta é aceita");
+for (const [antigo, hora] of [["Toco", "11:00"], ["VUC", "14:00"], ["Van / utilitário", "14:00"]]) {
+  r = await criarTipo(antigo, hora);
+  ok(!r.erro && r.rows[0].tipo_veiculo === "Caminhão", `nome antigo "${antigo}" é gravado como "Caminhão" (compatibilidade)`);
+}
+r = await criarTipo("Bicicleta", "15:00");
+ok(r.erro?.includes("Use Caminhão, Container ou Carreta"), "tipo fora da lista é recusado com a lista certa na mensagem");
+r = await como(ADMIN, `select count(*)::int n from agendamentos where tipo_veiculo not in ('Caminhão', 'Container', 'Carreta')`);
+ok(r.rows[0].n === 0, "nenhum agendamento ficou com tipo fora dos 3 (Truck do início dos testes virou Caminhão)");
+r = await como(CLI_A, `select normalizar_tipo_veiculo('Truck')`);
+ok(!!r.erro, "função interna normalizar_tipo_veiculo não é chamável pela API");
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : "\nTodos os testes passaram.");
 process.exit(falhas ? 1 : 0);

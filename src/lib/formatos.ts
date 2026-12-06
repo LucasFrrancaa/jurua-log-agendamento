@@ -1,4 +1,26 @@
-import type { Situacao } from "@/lib/tipos";
+import type { Situacao, Temperatura } from "@/lib/tipos";
+
+/** Tipos de veículo aceitos (a mesma lista é validada no banco — migração 0006). */
+export const TIPOS_VEICULO = ["Caminhão", "Container", "Carreta"] as const;
+
+/** Temperaturas da carga (enum temperatura_carga no banco). */
+export const TEMPERATURAS: Record<Temperatura, string> = {
+  seco: "Seco",
+  resfriado: "Resfriado",
+  congelado: "Congelado",
+  resfriado_congelado: "Resfriado/Congelado",
+};
+
+/** 12.5 -> "12,5 t" */
+export function formatarPeso(t: number | string | null | undefined) {
+  if (t === null || t === undefined || t === "") return null;
+  return `${Number(t).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} t`;
+}
+
+/** Resumo da entrega para listas: "Carreta · 12,5 t · Resfriado" (só o que existir). */
+export function resumoEntrega(a: { tipo_veiculo?: string | null; peso_toneladas?: number | null; temperatura?: Temperatura | null }) {
+  return [a.tipo_veiculo, formatarPeso(a.peso_toneladas), a.temperatura ? TEMPERATURAS[a.temperatura] : null].filter(Boolean).join(" · ");
+}
 
 /** Rótulo e cores (selo) de cada situação — paleta de acentos do guia de design. */
 export const SITUACOES: Record<Situacao, { rotulo: string; classe: string }> = {

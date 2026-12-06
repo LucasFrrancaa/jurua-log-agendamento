@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { exigirSessao, obterParametros } from "@/lib/sessao";
 import { createClient } from "@/lib/supabase/server";
-import { formatarData, formatarHora, hojeNoFuso } from "@/lib/formatos";
+import { formatarData, formatarHora, hojeNoFuso, resumoEntrega } from "@/lib/formatos";
 import { SituacaoBadge } from "@/components/SituacaoBadge";
 import { BotaoCancelar } from "@/components/BotaoCancelar";
 import type { Agendamento } from "@/lib/tipos";
@@ -79,7 +79,8 @@ export default async function MeusAgendamentos({ searchParams }: PageProps<"/age
               </div>
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-medium">{a.identificacao_carga}</p>
-                <p className="truncate text-steel">{[a.tipo_veiculo, a.placa].filter(Boolean).join(" · ") || "—"}</p>
+                <p className="truncate text-steel">{resumoEntrega(a) || "—"}</p>
+                {a.transportadora && <p className="truncate text-xs text-steel">Transportadora: {a.transportadora}</p>}
               </div>
               <SituacaoBadge situacao={a.situacao} />
               <div className="w-44 text-right text-xs text-steel">
